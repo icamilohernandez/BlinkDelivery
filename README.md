@@ -2,14 +2,9 @@
 
 Proyecto Integrador de la asignatura **Base de Datos I**.
 
-## Integrantes
+## Integrante
 
-- Miguel Angel Vasquez Aguirre (Grupo 05)
-- Adriana Dangond Cantillo (Grupo 06)
-- Ednilson Contreras (Grupo 05)
-- Alejandro Enrique Ochoa Sivera (Grupo 05)
 - Iván Camilo Hernández (Grupo 07)
-- Abraham Medina Rodriguez (Grupo 06)
 
 ## Descripción
 
