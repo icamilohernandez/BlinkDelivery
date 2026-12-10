@@ -3,7 +3,7 @@
 
 -- C4A acepta calificar el pedido 310 con 5
 begin isolation level serializable;
-insert into calificacion (id_pedido, id_cliente, id_restaurante, id_domiciliario, puntuacion,
-comentario, fecha) values (310, 3, 5, null, 5, null, now());
+insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
+puntuacion, comentario, fecha) values (310, 310, 3, 5, null, 5, null, now());
 select pg_sleep(10);
 commit;

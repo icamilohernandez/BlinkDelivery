@@ -278,20 +278,20 @@ select comprobar(estado = 'disponible', 'domiciliario 13 disponible')
 call cancelar_pedido(1);
 
 -- T55 acepta calificar_restaurante toma cliente y restaurante del pedido
-call calificar_restaurante(12, 5, 'Llegó rápido');
+call calificar_restaurante(110, 12, 5, 'Llegó rápido');
 select comprobar(id_cliente = 4 and id_restaurante = 4, 'calificación del pedido 12')
   from calificacion where id_pedido = 12 and id_domiciliario is null;
 select comprobar(calificacion_promedio = 4.67, 'promedio del restaurante 4')
   from restaurante where id_restaurante = 4;
 
 -- T56 rechaza calificado calificar_restaurante dos veces el mismo pedido
-call calificar_restaurante(12, 4, null);
+call calificar_restaurante(111, 12, 4, null);
 
 -- T57 rechaza califica calificar_restaurante un pedido no entregado
-call calificar_restaurante(20, 4, null);
+call calificar_restaurante(112, 20, 4, null);
 
 -- T58 rechaza puntuación calificar_restaurante con una puntuación fuera de escala
-call calificar_restaurante(16, 7, null);
+call calificar_restaurante(113, 16, 7, null);
 
 -- T59 acepta la bitácora registra los pedidos nuevos
 begin;

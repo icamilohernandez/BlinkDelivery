@@ -41,7 +41,7 @@ evaluar() {
             else ok = (index(errores, texto) > 0)
             print (ok ? "OK    " : "FALLO ") linea (ok || errores == "" ? "" : "  -> " errores)
         }
-        /^-- [TC][0-9]+[AB]? (acepta|rechaza)/ {
+        /^-- [TCR][0-9]+[AB]? (acepta|rechaza)/ {
             cerrar()
             nombre = $2; esperado = $3; texto = $4; linea = substr($0, 4); errores = ""
             next
@@ -67,11 +67,15 @@ echo "== 3. Migraciones 010 y 011"
 cargar migraciones/010_reglas_de_integridad.sql migraciones/011_bitacora_y_procedimientos.sql \
        pruebas/comprobar.sql
 
-echo "== 4. Pruebas SQL"
+echo "== 4. Restricciones de 001-009 rechazando datos"
+correr pruebas/rechazos_restricciones.sql > "$salida/r.txt" 2>&1
+evaluar "$salida/r.txt"
+
+echo "== 5. Pruebas SQL de 010 y 011"
 correr pruebas/pruebas_reglas.sql > "$salida/sql.txt" 2>&1
 evaluar "$salida/sql.txt"
 
-echo "== 5. Pruebas con dos sesiones"
+echo "== 6. Pruebas con dos sesiones"
 cargar pruebas/concurrencia/preparar.sql
 for caso in rn09_read_committed rn09_serializable promedio_read_committed promedio_serializable principal; do
     correr "pruebas/concurrencia/${caso}_a.sql" > "$salida/a.txt" 2>&1 &
@@ -85,7 +89,7 @@ for caso in rn09_read_committed rn09_serializable promedio_read_committed promed
     fi
 done
 
-echo "== 6. Guion de transacciones"
+echo "== 7. Guion de transacciones"
 correr consultas/transacciones.sql > "$salida/t.txt" 2>&1
 if grep -aq ERROR "$salida/t.txt"; then
     echo "FALLO el guion de transacciones dio errores:"; grep -a ERROR "$salida/t.txt"
@@ -95,7 +99,7 @@ fi
 correr pruebas/transacciones_resultado.sql > "$salida/t.txt" 2>&1
 evaluar "$salida/t.txt"
 
-echo "== 7. Datos incoherentes: el diagnóstico los encuentra y 010 se detiene sin aplicar nada"
+echo "== 8. Datos incoherentes: el diagnóstico los encuentra y 010 se detiene sin aplicar nada"
 cargar_hasta_009 blink_incoherente
 cargar pruebas/datos_incoherentes.sql
 diagnosticar blink_incoherente
