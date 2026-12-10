@@ -1,3 +1,6 @@
+-- Banco de consultas sobre una tabla. En pgAdmin: seleccione una consulta y presione F5
+-- (con el archivo completo solo se ve el resultado de la última).
+
 -- C01. ¿Qué pedidos se han entregado, del más antiguo al más reciente?
 select id_pedido, id_cliente, id_restaurante, fecha_pedido, total
 from pedido
