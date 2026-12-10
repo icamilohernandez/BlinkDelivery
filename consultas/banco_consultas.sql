@@ -2,22 +2,24 @@
 -- (con el archivo completo solo se ve el resultado de la última).
 
 -- C01. ¿Qué pedidos se han entregado, del más antiguo al más reciente?
-select id_pedido, id_cliente, id_restaurante, fecha_pedido, total
+select id_pedido, id_direccion, id_restaurante, fecha_pedido, total
 from pedido
 where estado = 'entregado'
 order by fecha_pedido asc;
 
 -- C02. ¿Qué pedidos fueron cancelados?
-select id_pedido, id_cliente, id_restaurante, fecha_pedido, total, notas
+select id_pedido, id_direccion, id_restaurante, fecha_pedido, total, notas
 from pedido
 where estado = 'cancelado'
 order by fecha_pedido asc;
 
 -- C03. ¿Qué pedidos ha hecho Valentina Rojas (cliente 1), del más antiguo al más reciente?
-select id_pedido, id_restaurante, estado, fecha_pedido, total
-from pedido
-where id_cliente = 1
-order by fecha_pedido asc;
+-- El cliente de un pedido es el dueño de su dirección.
+select pe.id_pedido, pe.id_restaurante, pe.estado, pe.fecha_pedido, pe.total
+from pedido pe
+join direccion d on d.id_direccion = pe.id_direccion
+where d.id_cliente = 1
+order by pe.fecha_pedido asc;
 
 -- C04. ¿Qué productos ofrece Sazón Costeño (restaurante 1), del más barato al más caro?
 select nombre, descripcion, precio, disponible
@@ -48,7 +50,7 @@ from detalle_pedido
 where id_producto = 1;
 
 -- C09. ¿Qué calificaciones de 3 o menos estrellas se han recibido?
-select id_pedido, id_restaurante, puntuacion, comentario, fecha
+select id_pedido, tipo, puntuacion, comentario, fecha
 from calificacion
 where puntuacion <= 3
 order by puntuacion asc;

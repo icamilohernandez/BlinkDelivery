@@ -1,6 +1,6 @@
 -- Diagnóstico de integridad: cada consulta devuelve los datos que incumplen una regla.
--- Se corre antes de aplicar 010 (los disparadores no revisan las filas que ya existen) y en
--- cualquier momento después. Si no devuelve filas, los datos están bien.
+-- Se corre después de 009 y antes de aplicar 010, porque los disparadores no revisan las filas
+-- que ya existen y 010 quita pedido.id_cliente. Si no devuelve filas, los datos están bien.
 -- No corrige nada: cada fila dice qué regla incumple y con qué datos, para decidir a mano.
 -- En pgAdmin: seleccione una consulta y presione F5 (con el archivo completo solo se ve el
 -- resultado de la última).
@@ -19,17 +19,12 @@ select 'RN09' as regla, d.id_detalle_pedido, d.id_pedido, pe.id_restaurante as r
   join producto pr on pr.id_producto = d.id_producto
  where pr.id_restaurante <> pe.id_restaurante;
 
--- RN12: calificaciones de un pedido no entregado o que no coinciden con su pedido.
-select 'RN12' as regla, c.id_calificacion, c.id_pedido, pe.estado,
-       c.id_cliente, pe.id_cliente as cliente_pedido,
-       c.id_restaurante, pe.id_restaurante as restaurante_pedido,
-       c.id_domiciliario, pe.id_domiciliario as domiciliario_pedido
+-- RN12: calificaciones de un pedido no entregado, o al domiciliario de un pedido sin domiciliario.
+select 'RN12' as regla, c.id_calificacion, c.id_pedido, c.tipo, pe.estado, pe.id_domiciliario
   from calificacion c
   join pedido pe on pe.id_pedido = c.id_pedido
  where pe.estado <> 'entregado'
-    or c.id_cliente <> pe.id_cliente
-    or c.id_restaurante <> pe.id_restaurante
-    or (c.id_domiciliario is not null and c.id_domiciliario is distinct from pe.id_domiciliario);
+    or (c.tipo = 'domiciliario' and pe.id_domiciliario is null);
 
 -- RN25: personas que no son cliente ni domiciliario.
 select 'RN25' as regla, p.id_persona, p.nombre, p.apellido
@@ -69,4 +64,5 @@ select 'PROMEDIO' as regla, r.id_restaurante, r.calificacion_promedio
  where r.calificacion_promedio is distinct from
        (select round(sum(c.puntuacion) * 1.0 / count(c.puntuacion), 2)
           from calificacion c
-         where c.id_restaurante = r.id_restaurante and c.id_domiciliario is null);
+          join pedido pe on pe.id_pedido = c.id_pedido
+         where pe.id_restaurante = r.id_restaurante and c.tipo = 'restaurante');

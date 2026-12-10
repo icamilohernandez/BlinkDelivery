@@ -5,24 +5,28 @@
 
 
 -- 1. ¿Qué pedidos entregados tiene cada cliente, en qué restaurante y por cuánto?
---    Tres tablas: pedido, persona (el cliente) y restaurante.
+--    Cuatro tablas: pedido, direccion (su dueño es el cliente), persona y restaurante.
 --    Se esperan 17 filas: de los 24 pedidos, 17 están entregados; los otros 7 son
 --    2 cancelados y 5 que siguen en curso.
 select p.nombre, p.apellido, r.nombre as restaurante, pe.id_pedido, pe.total
   from pedido pe
-  join persona p on p.id_persona = pe.id_cliente
+  join direccion d on d.id_direccion = pe.id_direccion
+  join persona p on p.id_persona = d.id_cliente
   join restaurante r on r.id_restaurante = pe.id_restaurante
  where pe.estado = 'entregado'
  order by p.apellido, pe.id_pedido;
 
 
 -- 2. ¿Cuántas calificaciones al restaurante tiene cada uno, incluidos los que no tienen ninguna?
---    Reunión externa: el left join conserva a Wok Express (restaurante 6), que no tiene
---    calificaciones; count(c.id_calificacion) no cuenta los null y le da 0.
+--    Reunión externa de tres tablas: la calificación llega al restaurante por su pedido. Los dos
+--    left join conservan a Wok Express (restaurante 6), que no tiene pedidos ni calificaciones;
+--    count(c.id_calificacion) no cuenta los null y le da 0. La condición c.tipo va en el on
+--    para no perder a los restaurantes sin calificaciones.
 --    Se esperan 6 filas, una por restaurante.
 select r.id_restaurante, r.nombre, count(c.id_calificacion) as calificaciones
   from restaurante r
-  left join calificacion c on c.id_restaurante = r.id_restaurante and c.id_domiciliario is null
+  left join pedido pe on pe.id_restaurante = r.id_restaurante
+  left join calificacion c on c.id_pedido = pe.id_pedido and c.tipo = 'restaurante'
  group by r.id_restaurante, r.nombre
  order by calificaciones desc, r.id_restaurante;
 
@@ -51,12 +55,14 @@ select p.id_persona, p.nombre, p.apellido, count(pe.id_pedido) as entregados
 
 
 -- 4. ¿Qué clientes registrados nunca han hecho un pedido?
---    Reunión externa y filtro is null: quedan los clientes sin ninguna fila en pedido.
+--    Reunión externa y filtro is null: un cliente llega a sus pedidos por sus direcciones, y
+--    quedan los que no tienen ninguna fila en pedido.
 --    Se esperan 2 filas: Felipe Guerrero (10) e Isabella Navarro (11).
 select c.id_cliente, p.nombre, p.apellido, c.correo
   from cliente c
   join persona p on p.id_persona = c.id_cliente
-  left join pedido pe on pe.id_cliente = c.id_cliente
+  left join direccion d on d.id_cliente = c.id_cliente
+  left join pedido pe on pe.id_direccion = d.id_direccion
  where pe.id_pedido is null
  order by c.id_cliente;
 

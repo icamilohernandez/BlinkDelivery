@@ -31,9 +31,9 @@ select p.id_persona, p.nombre, c.correo, d.direccion_texto
 -- Transacción 2: la clienta arma un pedido y lo abandona antes de pagar. Se deshace.
 begin;
 
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
 fecha_pedido, total, notas)
-values (400, 940, 1, null, 940, 'recibido', now(), 64000, null);
+values (400, 1, null, 940, 'recibido', now(), 64000, null);
 
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (400, 400, 1, 2, 32000);
@@ -47,11 +47,17 @@ select count(id_pedido) as bitacora_400 from historial_estado_pedido where id_pe
 
 -- Transacción 3: la clienta agrega una bebida y luego cambia de opinión.
 -- El savepoint permite deshacer solo ese paso y seguir con el resto del pedido.
+--
+-- Si una sentencia falla dentro de una transacción (por ejemplo, una línea con un producto de
+-- otro restaurante, que rechaza RN09), PostgreSQL marca la transacción como abortada: rechaza
+-- toda sentencia siguiente hasta que se haga rollback, que deshace todo, o rollback to savepoint,
+-- que deshace solo lo hecho después del savepoint. Un commit sobre una transacción abortada
+-- termina en rollback. pgAdmin, con "Auto rollback on error", hace el rollback completo él solo.
 begin;
 
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
 fecha_pedido, total, notas)
-values (401, 940, 1, null, 940, 'recibido', now(), 38000, 'Sin cebolla');
+values (401, 1, null, 940, 'recibido', now(), 38000, 'Sin cebolla');
 
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (401, 401, 1, 1, 32000);
