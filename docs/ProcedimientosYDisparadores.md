@@ -128,7 +128,7 @@ restricción `deferrable initially deferred`: se revisan al hacer `commit`, cuan
 está completa. Si la regla no se cumple, el `commit` falla y se deshace toda la transacción.
 
 Las demás reglas se revisan de inmediato, porque ninguna transacción válida pasa por un estado que
-las incumpla. RN26 también: los DAO insertan la persona con su teléfono antes que su rol de
+las incumpla. RN26 también: la persona se registra con su teléfono antes que su rol de
 domiciliario.
 
 ## Transacciones

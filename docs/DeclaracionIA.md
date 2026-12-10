@@ -1,7 +1,7 @@
 # Declaración de uso de inteligencia artificial (Entrega 3)
 
-> Borrador: el grupo debe revisarlo, completar la sección "Revisión del grupo" y corregir lo que
-> no corresponda antes de entregar.
+> Borrador: revisarlo, completar la sección "Revisión" y corregir lo que no corresponda antes de
+> entregar.
 
 ## Herramienta
 
@@ -18,7 +18,9 @@ Claude Code (Anthropic), un asistente de programación que trabaja sobre el repo
   [diagnostico_integridad.sql](../consultas/diagnostico_integridad.sql) y
   [transacciones.sql](../consultas/transacciones.sql).
 - Escribir las pruebas de la carpeta [pruebas/](../pruebas) y el script que las ejecuta.
-- Ajustar los DAO de Java que tocan las reglas nuevas.
+- Dejar en el repositorio solo lo de la base de datos: se quitaron la aplicación Java, la interfaz
+  web y su configuración.
+- Adaptar los guiones para que corran en pgAdmin, sin comandos de psql.
 - Redactar la documentación de la entrega y actualizar la auditoría de normalización.
 
 ## Restricciones que se le dieron
@@ -45,25 +47,24 @@ orden de las migraciones. El script [ejecutar_pruebas.sh](../pruebas/ejecutar_pr
 2. Aplica 010 y 011.
 3. Ejecuta 59 pruebas con SQL directo (T01-T59). Cada una declara si espera que la base acepte o
    rechace, y el script compara con el error real.
-4. Ejecuta cinco casos con dos sesiones de psql en paralelo (C1-C5). Muestran la anomalía con
+4. Ejecuta cinco casos con dos sesiones en paralelo (C1-C5). Muestran la anomalía con
    `read committed` y el error 40001 con `serializable`.
 5. Corre el guion de transacciones y comprueba lo que queda de cada transacción (T60-T62).
-6. Compila el código Java y ejecuta los DAO contra la misma base (J01-J09).
-7. Carga datos incoherentes en otra base. Comprueba que el diagnóstico los encuentra y que 010 se
+6. Carga datos incoherentes en otra base. Comprueba que el diagnóstico los encuentra y que 010 se
    detiene sin dejar cambios.
 
-Resultado: 92 OK y 0 FALLO. Los resultados de las consultas con JOIN se compararon con las filas
+Resultado: 83 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
+lo hace pgAdmin, y solo dio los errores que las pruebas esperan. Los resultados de las consultas con JOIN se compararon con las filas
 esperadas que anota cada consulta.
 
 Lo que no se verificó:
 
 - No se aplicaron las migraciones en Supabase.
-- No se probaron de punta a punta la API ni las ventanas Swing.
 
-## Revisión del grupo
+## Revisión
 
-Completar antes de entregar:
+Responsable: Iván Camilo Hernández. Completar antes de entregar:
 
-- [ ] Quién leyó cada migración y qué cambió.
-- [ ] Quién ejecutó las pruebas en su equipo y con qué resultado.
-- [ ] Qué partes puede explicar cada integrante en la sustentación.
+- Qué se leyó de cada migración y qué se cambió.
+- En qué equipo se ejecutaron las pruebas y con qué resultado.
+- Qué partes se explicarán en la sustentación.

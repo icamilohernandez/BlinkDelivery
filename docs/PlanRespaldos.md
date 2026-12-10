@@ -2,7 +2,7 @@
 
 Proyecto Integrador de Base de Datos I · Entrega 3
 
-Responsable de esta parte: Ednilson Contreras
+Responsable: Iván Camilo Hernández
 
 ## 1. Objetivo
 
@@ -15,7 +15,7 @@ Definir cómo se protege la información de la base de datos `blinkdelivery` ant
 | Base de datos | `blinkdelivery` en PostgreSQL |
 | Contenido | Esquema (11 tablas, restricciones, índices, y desde la Entrega 3, funciones y triggers) y todos sus datos |
 | Tablas | `persona`, `cliente`, `domiciliario`, `direccion`, `restaurante`, `categoria`, `restaurante_categoria`, `producto`, `pedido`, `detalle_pedido`, `calificacion` |
-| Fuera del respaldo | Código del repositorio (ya está versionado en Git) y archivos `.txt` de la aplicación Java |
+| Fuera del respaldo | Código del repositorio (ya está versionado en Git) |
 
 El esquema también se puede reconstruir desde `migraciones/` y `seeds/`. El respaldo existe porque esos scripts solo recrean los datos de prueba, no los cambios hechos después sobre la base en uso.
 
@@ -47,7 +47,7 @@ Se eligió el respaldo lógico porque la base es pequeña, es portable entre equ
 Se busca tener al menos dos copias en lugares distintos:
 
 1. **Copia local:** carpeta de respaldos en el equipo del responsable, ubicada dentro de su carpeta de Documentos y fuera de la carpeta del repositorio. Esta carpeta se sincroniza con OneDrive, por lo que también queda una copia en la nube de la cuenta personal.
-2. **Copia externa:** [memoria USB / equipo de otro integrante / One drive].
+2. **Copia externa:** [memoria USB / OneDrive].
 
 Los respaldos **no se suben a GitHub** (ver sección 8).
 
@@ -63,7 +63,7 @@ Los respaldos **no se suben a GitHub** (ver sección 8).
 El archivo de respaldo contiene los mismos datos que la base, incluyendo datos personales (nombres, teléfonos, correos) y los hashes de contraseña de `cliente.contrasena_hash`. Por eso:
 
 - No se versionan en el repositorio. El `.gitignore` excluye `*.backup`, `*.dump` y la carpeta `respaldos/`.
-- Solo los integrantes del equipo tienen acceso a la carpeta de respaldos y a la copia externa.
+- Solo el responsable tiene acceso a la carpeta de respaldos y a la copia externa.
 - Las contraseñas de conexión a PostgreSQL no se escriben en este documento ni en el código.
 - Los datos del repositorio son de prueba (`seeds/`), no datos reales de personas.
 
@@ -74,7 +74,7 @@ Se realizó un respaldo completo de la base `blinkdelivery` desde pgAdmin, con l
 | Dato | Valor |
 |---|---|
 | Fecha y hora | [23/11/2026, hora en que lo hiciste] |
-| Responsable | Ednilson Contreras |
+| Responsable | Iván Camilo Hernández |
 | Base respaldada | `blinkdelivery` |
 | Archivo generado | `blinkdelivery_2026-11-23.backup` |
 | Formato | Custom |
@@ -163,7 +163,7 @@ Se restauró el respaldo en una base nueva y vacía, sin tocar la base original,
 | Dato | Valor |
 |---|---|
 | Fecha y hora | [24/11/2026, 12:44:05 a. m.] |
-| Responsable | Ednilson Contreras |
+| Responsable | Iván Camilo Hernández |
 | Archivo usado | `blinkdelivery_2026-11-23.backup` |
 | Base destino | `blinkdelivery_restore` (creada vacía) |
 | Formato | Custom or tar |

@@ -1,5 +1,9 @@
 # BLINK DELIVERY — Interfaz Web
 
+> Esta interfaz ya no está en el repositorio: se quitó para dejar solo la base de datos. Su código
+> sigue en el historial de git, antes del commit `chore: dejar solo lo relacionado con la base de
+> datos`.
+
 Interfaz web del sistema BLINK DELIVERY con tema oscuro y acentos neón morado/fucsia.
 Stack: **React 18 + Vite + Tailwind CSS + Lucide React**. Los gráficos se dibujan con SVG (sin librerías externas).
 

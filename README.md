@@ -36,7 +36,7 @@ La base de datos debe poder responder preguntas como:
 
 ## Tecnologías y herramientas utilizadas
 
-- PostgreSQL
+- PostgreSQL 18 y pgAdmin 4
 - Git y GitHub
 - Mermaid (esquema relacional)
 - SVG (diagrama EER)
@@ -50,14 +50,18 @@ docs/
 ├── 2.RequisitosySupuestos.md
 ├── Diagrama-EER.svg
 ├── EsquemaRelacional.md
-├── diccionario_datos_domicilios  (2).xlsx
+├── diccionario_datos_domicilios  2.xlsx
 ├── CorreccionesEntrega1.md
 ├── AuditoriaNormalizacion.md
 ├── ReglasPendientes.md
 ├── ReglasIntegridad.md
 ├── ProcedimientosYDisparadores.md
 ├── Entrega3.md
-└── DeclaracionIA.md
+├── DeclaracionIA.md
+├── Indices.md
+├── PlanRespaldos.md
+├── Interfaz_Web.md
+└── evidencias/
 migraciones/
 ├── 001_crear_personas_y_roles.sql
 ├── ...
@@ -70,18 +74,19 @@ seeds/
 ├── Datos_restaurantes_y_categorias.sql
 ├── Datos_productos.sql
 ├── Datos_pedidos.sql
-├── Datos_calificaciones.sql
-└── datos_volumen.sql
+└── Datos_calificaciones.sql
 consultas/
 ├── banco_consultas.sql
 ├── consultas_join.sql
 ├── diagnostico_integridad.sql
 └── transacciones.sql
 pruebas/
-├── ejecutar_pruebas.sh
+├── comprobar.sql
 ├── pruebas_reglas.sql
+├── transacciones_resultado.sql
+├── datos_incoherentes.sql
 ├── concurrencia/
-└── java/
+└── ejecutar_pruebas.sh
 ```
 
 ## Documentación
@@ -92,7 +97,7 @@ pruebas/
 | `2.RequisitosySupuestos.md` | Requisitos, reglas de negocio, preguntas de análisis y supuestos |
 | `Diagrama-EER.svg` | Diagrama entidad-relación extendido |
 | `EsquemaRelacional.md` | Esquema relacional con claves, tipos y política de borrado |
-| `diccionario_datos_domicilios  (2).xlsx` | Diccionario de datos de todas las tablas |
+| `diccionario_datos_domicilios  2.xlsx` | Diccionario de datos de todas las tablas |
 | `CorreccionesEntrega1.md` | Cambios hechos a partir de las observaciones de la Entrega 1 |
 | `AuditoriaNormalizacion.md` | Dependencias funcionales y forma normal de cada tabla |
 | `ReglasPendientes.md` | Estado de las reglas que dependen de otras tablas |
@@ -100,6 +105,9 @@ pruebas/
 | `ProcedimientosYDisparadores.md` | Procedimientos, disparadores, transacciones, anomalías con dos usuarios y guion de la sustentación |
 | `Entrega3.md` | Dónde está cada punto de la rúbrica de la Entrega 3 |
 | `DeclaracionIA.md` | Uso de inteligencia artificial y cómo se verificó |
+| `Indices.md` | Índices que PostgreSQL crea por cada llave primaria y `unique` |
+| `PlanRespaldos.md` | Respaldo y restauración de la base, con sus evidencias en `evidencias/` |
+| `Interfaz_Web.md` | Interfaz web anterior; ya no está en el repositorio |
 
 ## Requisitos
 
@@ -247,16 +255,21 @@ que responde:
 | C09 | ¿Qué calificaciones de 3 o menos estrellas se han recibido? |
 | C10 | ¿Qué domiciliarios están disponibles y en qué vehículo trabajan? |
 
-Se ejecutan después de las migraciones (001 a 008) y de los datos semilla. Cada consulta se
-ejecuta por separado.
+Se ejecutan después de las migraciones y de los datos semilla. Cada consulta se ejecuta por
+separado.
+
+### Consultas de la Entrega 3
+
+| Archivo | Contenido |
+|---|---|
+| `consultas_join.sql` | Consultas con JOIN, cada una con su pregunta y las filas esperadas |
+| `diagnostico_integridad.sql` | Una consulta por regla: devuelve los datos que la incumplen |
+| `transacciones.sql` | Transacción que confirma, una que se deshace y una con `rollback to savepoint` |
 
 ### Índices
 
-Los índices se crean con `migraciones/008_crear_indices.sql`.
-
-`seeds/datos_volumen.sql` agrega 20 000 clientes y 200 000 pedidos de prueba para medir el
-efecto de los índices. Solo se carga en una base aparte, creada para esa medición, después de
-las migraciones y de los datos semilla; nunca en la base del banco de consultas.
+El proyecto usa los índices que PostgreSQL crea por cada llave primaria y cada `unique`. El
+detalle está en `docs/Indices.md`.
 
 ## Cómo reconstruir la base de datos
 
@@ -268,7 +281,20 @@ las migraciones y de los datos semilla; nunca en la base del banco de consultas.
 6. Ejecutar las migraciones `010` y `011`. Los seeds van antes, porque no cumplen lo que exige 010.
 7. Ejecutar las consultas de `consultas/`.
 
-`bash pruebas/ejecutar_pruebas.sh` hace todo esto sobre una base local y corre las pruebas.
+`bash pruebas/ejecutar_pruebas.sh` hace todo esto sobre una base local con psql y corre las
+pruebas. Resultado: 83 OK y 0 FALLO.
+
+### En pgAdmin
+
+- Las migraciones, los seeds, `transacciones.sql` y los archivos de `pruebas/concurrencia/` se
+  abren en el Query Tool y se corren completos con F5.
+- pgAdmin solo muestra el resultado de la última consulta. En `banco_consultas.sql`,
+  `consultas_join.sql` y `diagnostico_integridad.sql` se selecciona una consulta y se presiona F5.
+- Para las pruebas, primero se corre `pruebas/comprobar.sql`. En `pruebas_reglas.sql` se corre una
+  prueba a la vez, seleccionándola desde su comentario: pgAdmin se detiene en el primer error, y
+  varias pruebas esperan uno.
+- Pruebas de dos sesiones: se corre `preparar.sql`; luego el archivo `_a` en una pestaña y, antes
+  de que termine (espera 10 segundos), el `_b` en otra; al final, el `_despues`.
 
 Cada archivo se ejecuta una sola vez. Si se ejecuta dos veces, los datos semilla fallan por
 claves repetidas y hay que recrear la base.
@@ -290,7 +316,7 @@ claves repetidas y hay que recrear la base.
 - Datos semilla
 - Auditoría de normalización
 - Banco de consultas
-- Índices y datos de volumen para medirlos
+- Índices
 - Diccionario de datos actualizado
 
 #### Correcciones de la Entrega 1
@@ -326,18 +352,21 @@ El detalle está en `docs/CorreccionesEntrega1.md`.
 
 El detalle está en `docs/Entrega3.md`.
 
+#### Qué se quitó del repositorio
+
+Para la Entrega 3 el repositorio quedó solo con la base de datos. Se quitaron la aplicación Java
+(`src/`, `pom.xml`, `Dockerfile`), la interfaz web (`frontend/`, `index.html` y la configuración de
+Node y Vite), los archivos de datos de la aplicación (`data/`) y la configuración de herramientas
+(`.ai/`). Siguen en el historial de git, antes del commit `chore: dejar solo lo relacionado con la
+base de datos`.
+
 ## Control de versiones
 
 - `main`: versión entregada del proyecto.
-- `develop`: integración de las partes de cada entrega.
-- Cada parte se trabaja en su propia rama (`feat/...`, `docs/...`) y entra a `develop` por
-  pull request. Cuando todo está revisado en `develop`, se pasa a `main`.
-- Los commits usan un prefijo de tipo: `feat`, `docs`, `fix`, `refactor`.
+- Los commits usan un prefijo de tipo: `feat`, `doc`, `fix`, `test`, `chore`.
 
 Etiqueta de la entrega:
 
 ```text
 entrega-1
 ```
-
-semilla de la carpeta `seeds/`. Cada consulta se ejecuta por separado.
