@@ -13,8 +13,8 @@ Definir cómo se protege la información de la base de datos `blinkdelivery` ant
 | Elemento | Detalle |
 |---|---|
 | Base de datos | `blinkdelivery` en PostgreSQL |
-| Contenido | Esquema (11 tablas, restricciones, índices, y desde la Entrega 3, funciones y triggers) y todos sus datos |
-| Tablas | `persona`, `cliente`, `domiciliario`, `direccion`, `restaurante`, `categoria`, `restaurante_categoria`, `producto`, `pedido`, `detalle_pedido`, `calificacion` |
+| Contenido | Esquema (12 tablas, restricciones, índices, y desde la Entrega 3, funciones, triggers y procedimientos) y todos sus datos |
+| Tablas | `persona`, `cliente`, `domiciliario`, `direccion`, `restaurante`, `categoria`, `restaurante_categoria`, `producto`, `pedido`, `detalle_pedido`, `calificacion`, `historial_estado_pedido` (desde 011) |
 | Fuera del respaldo | Código del repositorio (ya está versionado en Git) |
 
 El esquema también se puede reconstruir desde `migraciones/` y `seeds/`. El respaldo existe porque esos scripts solo recrean los datos de prueba, no los cambios hechos después sobre la base en uso.
@@ -209,3 +209,6 @@ Se ejecutaron en la base `blinkdelivery_restore` las mismas consultas de la secc
 ![C07 en la base restaurada](evidencias/08_c07_restore.png)
 
 **Conclusión:** las 11 tablas tienen el mismo número de filas en ambas bases y el total vendido en pedidos entregados (C07) es idéntico. Esto demuestra que el respaldo se restauró completo y que su contenido es el mismo que el de la base original.
+
+Esta prueba se hizo en la Entrega 2, cuando la base tenía 11 tablas. Desde la migración 011 tiene
+12, con `historial_estado_pedido`; el procedimiento de respaldo y restauración es el mismo.

@@ -15,9 +15,9 @@ calificaciones.
 Hoy la información para pedir comida a domicilio está repartida entre distintos medios, y el
 cliente no puede comparar con facilidad tipo de comida, precios, disponibilidad y
 calificaciones, ni saber en qué estado va su pedido. La plataforma centraliza esa información
-y la mantiene relacionada: cada pedido queda asociado al cliente que lo hace, al restaurante
-que lo prepara, a los productos que incluye, a la dirección de entrega y al domiciliario que
-lo lleva.
+y la mantiene relacionada: cada pedido queda asociado a la dirección de entrega (y por ella al
+cliente que lo hace), al restaurante que lo prepara, a los productos que incluye y al
+domiciliario que lo lleva.
 
 La base de datos debe poder responder preguntas como:
 
@@ -70,8 +70,8 @@ migraciones/
 └── 011_bitacora_y_procedimientos.sql
 seeds/
 ├── Datos_Personas_Roles.sql
-├── Datos_direcciones.sql
 ├── Datos_restaurantes_y_categorias.sql
+├── Datos_direcciones.sql
 ├── Datos_productos.sql
 ├── Datos_pedidos.sql
 └── Datos_calificaciones.sql
@@ -137,9 +137,10 @@ El detalle está en `docs/2.RequisitosySupuestos.md`:
 | `categoria` | Tipos de comida |
 | `restaurante_categoria` | Relación muchos a muchos entre restaurantes y categorías |
 | `producto` | Productos del menú de cada restaurante, con precio y disponibilidad |
-| `pedido` | Pedido de un cliente a un restaurante, con dirección, domiciliario, estado y total |
+| `pedido` | Pedido a un restaurante en una dirección del cliente, con domiciliario, estado y total; el cliente es el dueño de la dirección |
 | `detalle_pedido` | Productos de cada pedido, con cantidad y precio unitario de la compra |
-| `calificacion` | Puntuación de 1 a 5 que un cliente da a un restaurante por un pedido |
+| `calificacion` | Puntuación de 1 a 5 al restaurante o al domiciliario (`tipo`) de un pedido entregado |
+| `historial_estado_pedido` | Bitácora de cada cambio de estado de un pedido (011) |
 
 ### Generalización de Persona
 
@@ -163,7 +164,7 @@ Las migraciones protegen los datos con:
 
 - Claves primarias y claves foráneas en todas las relaciones.
 - `not null` en los datos obligatorios y `unique` donde no se admiten repetidos, como el correo
-  del cliente o una calificación al domiciliario por pedido.
+  del cliente o una calificación de cada tipo por pedido.
 - `check` para estados, puntuaciones, cantidades y valores no negativos.
 - Todas las restricciones tienen nombre propio (`cliente_es_persona`, `vehiculo_valido`...), así el
   mensaje del servidor dice qué regla se incumplió. La lista está en `docs/EsquemaRelacional.md`.
@@ -179,15 +180,16 @@ Las migraciones protegen los datos con:
 ### Reglas de integridad
 
 Algunas reglas dependen de otras filas o de otras tablas. Desde la migración 010 las cumple la
-base de datos con llaves foráneas compuestas, `unique` y disparadores
-(`docs/ReglasIntegridad.md`):
+base de datos con disparadores (`docs/ReglasIntegridad.md`):
 
 - RN09: un pedido solo tiene productos de su mismo restaurante.
-- RN12: solo se califica un restaurante donde se compró.
+- RN12: solo se califica un pedido entregado, y al domiciliario solo si el pedido tuvo uno.
 - RN25: no hay personas sin rol.
 - RN26: el domiciliario debe tener teléfono.
-- RN27: el pedido va a una dirección del mismo cliente.
+- RN27: el pedido va a una dirección del mismo cliente. Se cumple por estructura: el cliente del
+  pedido es el dueño de su dirección, y un disparador impide cambiar ese dueño.
 - Una sola dirección principal por cliente.
+- Un pedido calificado no cambia de estado, dirección, restaurante ni domiciliario.
 - El total del pedido es la suma de su detalle.
 - El promedio del restaurante coincide con sus calificaciones.
 
@@ -230,12 +232,12 @@ foráneas.
 
 ### Datos semilla
 
-La carpeta `seeds/` contiene los datos de prueba del sistema. Se cargan después de las
-migraciones y en este orden:
+La carpeta `seeds/` contiene los datos de prueba del sistema. Se cargan después de la
+migración 006 y antes de la 007, en este orden:
 
 1. `Datos_Personas_Roles.sql`: personas, clientes y domiciliarios.
-2. `Datos_direcciones.sql`: direcciones de los clientes.
-3. `Datos_restaurantes_y_categorias.sql`: restaurantes, categorías y su relación.
+2. `Datos_restaurantes_y_categorias.sql`: restaurantes, categorías y su relación.
+3. `Datos_direcciones.sql`: direcciones de los clientes.
 4. `Datos_productos.sql`: productos de cada restaurante.
 5. `Datos_pedidos.sql`: pedidos y su detalle.
 6. `Datos_calificaciones.sql`: calificaciones de los pedidos.
@@ -277,8 +279,8 @@ separado.
 | Archivo | Contenido |
 |---|---|
 | `consultas_join.sql` | Consultas con JOIN, cada una con su pregunta y las filas esperadas |
-| `diagnostico_integridad.sql` | Una consulta por regla: devuelve los datos que la incumplen |
-| `transacciones.sql` | Transacción que confirma, una que se deshace y una con `rollback to savepoint` |
+| `diagnostico_integridad.sql` | Una consulta por regla: devuelve los datos que la incumplen. Se corre antes de 010 |
+| `transacciones.sql` | Transacción que confirma, una que se deshace y una con `rollback to savepoint`, y qué pasa si una sentencia falla |
 
 ### Índices
 
@@ -305,8 +307,7 @@ pruebas. Resultado: 94 OK y 0 FALLO.
 - pgAdmin solo muestra el resultado de la última consulta. En `banco_consultas.sql`,
   `consultas_join.sql` y `diagnostico_integridad.sql` se selecciona una consulta y se presiona F5.
 - Para las pruebas, primero se corre `pruebas/comprobar.sql`. En `rechazos_restricciones.sql` y
-  `pruebas_reglas.sql` se corre una
-  prueba a la vez, seleccionándola desde su comentario: pgAdmin se detiene en el primer error, y
+  `pruebas_reglas.sql` se corre una prueba a la vez, seleccionándola desde su comentario: pgAdmin se detiene en el primer error, y
   varias pruebas esperan uno.
 - Pruebas de dos sesiones: se corre `preparar.sql`; luego el archivo `_a` en una pestaña y, antes
   de que termine (espera 10 segundos), el `_b` en otra; al final, el `_despues`.
@@ -359,8 +360,8 @@ El detalle está en `docs/CorreccionesEntrega1.md`.
 ### Entrega 3
 
 - Consultas con JOIN
-- Normalización actualizada
-- Reglas de integridad con llaves compuestas y disparadores
+- Normalización a BCNF de todas las tablas
+- Reglas de integridad con disparadores
 - Procedimientos del negocio y bitácora de estados
 - Guion de transacciones y anomalías con dos usuarios
 - Declaración de uso de IA
@@ -379,9 +380,4 @@ base de datos`.
 
 - `main`: versión entregada del proyecto.
 - Los commits usan un prefijo de tipo: `feat`, `doc`, `fix`, `test`, `chore`.
-
-Etiqueta de la entrega:
-
-```text
-entrega-1
-```
+- El historial conserva el trabajo de todas las entregas.

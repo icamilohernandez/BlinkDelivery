@@ -15,6 +15,6 @@ cumple la base de datos. El detalle y las pruebas están en [ReglasIntegridad.md
 | Todo pedido tiene al menos un producto | Resuelta en 010 | Los mismos disparadores aplazados |
 | El promedio del restaurante coincide con sus calificaciones | Resuelta en 010 | Disparador `after` que lo recalcula |
 
-Queda pendiente la concurrencia: con el nivel de aislamiento por defecto, dos sesiones simultáneas
-pueden saltarse una regla con disparador. Ver la sección "Dos sesiones a la vez" de
-[ReglasIntegridad.md](ReglasIntegridad.md).
+Con el nivel de aislamiento por defecto, dos sesiones simultáneas pueden saltarse una regla con
+disparador. Se evita con `serializable` y repitiendo la transacción ante el error 40001. Ver la
+sección "Dos sesiones a la vez" de [ReglasIntegridad.md](ReglasIntegridad.md).

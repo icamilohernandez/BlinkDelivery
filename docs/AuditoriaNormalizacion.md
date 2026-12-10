@@ -149,6 +149,16 @@ ser un atributo simple en las correcciones.
 - Verificación: los dos determinantes son claves candidatas. **3FN y BCNF.**
 
 
+### historial_estado_pedido (011)
+
+- Claves candidatas: `(id_pedido, numero)`.
+- DF: `id_pedido, numero → estado_anterior, estado_nuevo, fecha`.
+- DF que no se cumplen: `id_pedido ↛ estado_nuevo`, porque un pedido pasa por varios estados.
+- Verificación: **BCNF.**
+- Observación: `estado_anterior` repite el `estado_nuevo` de la fila anterior del mismo pedido.
+  No es una DF dentro de la fila, sino una copia entre filas. Se guarda para leer cada cambio sin
+  buscar la fila anterior. Solo la escribe el disparador `pedido_registra_estado`.
+
 ## Cómo pedido y calificacion llegaron a BCNF
 
 Hasta la Entrega 2, las dos tablas estaban en 2FN:
@@ -202,16 +212,6 @@ pedidos cumplen RN27; si alguno no cumple, la migración se detiene sin cambiar 
 - Riesgo: que no coincida con las calificaciones.
 - Control: desde 010, el disparador `calificacion_actualiza_promedio` lo recalcula con cada
   calificación al restaurante que se inserta, cambia o borra.
-
-### historial_estado_pedido (011)
-
-- Claves candidatas: `(id_pedido, numero)`.
-- DF: `id_pedido, numero → estado_anterior, estado_nuevo, fecha`.
-- DF que no se cumplen: `id_pedido ↛ estado_nuevo`, porque un pedido pasa por varios estados.
-- Verificación: **BCNF.**
-- Observación: `estado_anterior` repite el `estado_nuevo` de la fila anterior del mismo pedido.
-  No es una DF dentro de la fila, sino una copia entre filas. Se guarda para leer cada cambio sin
-  buscar la fila anterior. Solo la escribe el disparador `pedido_registra_estado`.
 
 ## Resumen
 

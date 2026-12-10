@@ -31,7 +31,7 @@ tabla de 3FN. Ver [AuditoriaNormalizacion.md](AuditoriaNormalizacion.md).
 | RN26: el domiciliario tiene teléfono | `domiciliario_con_telefono` y `persona_domiciliario_con_telefono`. Un teléfono en blanco cuenta como vacío (`btrim`). | Inmediata | T40-T42 |
 | Todo pedido tiene al menos un producto | Disparadores de restricción `pedido_con_total_correcto` y `detalle_cuadra_total`, que llaman a `comprobar_total_del_pedido` | Al hacer commit, porque el pedido se inserta antes que su detalle | T28, T33 |
 | El total del pedido es la suma de cantidad por precio unitario | Los mismos disparadores. Rechazan el dato inconsistente; no lo corrigen. | Al hacer commit | T29-T32 |
-| El promedio del restaurante coincide con sus calificaciones | `calificacion_actualiza_promedio` (después de insertar, cambiar o borrar). Recalcula el promedio con las calificaciones al restaurante; sin calificaciones queda en `null`. | Inmediata | T24-T27, T55, C3, C4 |
+| El promedio del restaurante coincide con sus calificaciones | `calificacion_actualiza_promedio` (después de insertar, cambiar o borrar una calificación) y `pedido_borrado_actualiza_promedio` (después de borrar un pedido). Recalcula el promedio con las calificaciones al restaurante; sin calificaciones queda en `null`. | Inmediata | T24-T27, T55, C3, C4 |
 
 Todas las pruebas pasan: ver [Pruebas](#pruebas).
 

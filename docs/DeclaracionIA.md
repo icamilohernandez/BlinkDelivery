@@ -47,11 +47,12 @@ Una primera versión de 010 usaba solo restricciones declarativas y una columna 
 Todo se ejecutó en un servidor PostgreSQL 18 local, sobre una base reconstruida desde cero en el
 orden de las migraciones. El script [ejecutar_pruebas.sh](../pruebas/ejecutar_pruebas.sh):
 
-1. Carga las migraciones 001 a 009 y los datos semilla. Corre el diagnóstico, que no devuelve
-   filas.
+1. Carga las migraciones 001 a 006, los datos semilla y las migraciones 007 a 009. Corre el
+   diagnóstico, que no devuelve filas.
 2. Aplica 010 y 011.
-3. Ejecuta 11 pruebas de las restricciones de 001-009 rechazando datos (R01-R11) y 59 pruebas con SQL directo (T01-T59). Cada una declara si espera que la base acepte o
-   rechace, y el script compara con el error real.
+3. Ejecuta 11 pruebas de las restricciones de 001-009 rechazando datos (R01-R11) y 59 pruebas
+   con SQL directo (T01-T59). Cada una declara si espera que la base acepte o rechace, y el
+   script compara con el error real.
 4. Ejecuta cinco casos con dos sesiones en paralelo (C1-C5). Muestran la anomalía con
    `read committed` y el error 40001 con `serializable`.
 5. Corre el guion de transacciones y comprueba lo que queda de cada transacción (T60-T62).
@@ -59,8 +60,8 @@ orden de las migraciones. El script [ejecutar_pruebas.sh](../pruebas/ejecutar_pr
    detiene sin dejar cambios.
 
 Resultado: 94 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
-lo hace pgAdmin, y solo dio los errores que las pruebas esperan. Los resultados de las consultas con JOIN se compararon con las filas
-esperadas que anota cada consulta.
+lo hace pgAdmin, y solo dio los errores que las pruebas esperan. Los resultados de las consultas con JOIN se
+compararon con las filas esperadas que anota cada consulta.
 
 Lo que no se verificó:
 

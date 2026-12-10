@@ -1,3 +1,9 @@
+# Esquema relacional
+
+Las 12 tablas de la base después de la migración 011, con sus claves y relaciones. `pedido` no
+guarda el cliente: el cliente es el dueño de su dirección. `calificacion` llega al restaurante y
+al domiciliario por su pedido.
+
 ```mermaid
 erDiagram
     persona ||--o| cliente : "se especializa en"
