@@ -23,10 +23,10 @@ tabla de 3FN. Ver [AuditoriaNormalizacion.md](AuditoriaNormalizacion.md).
 
 | Regla | Mecanismo | Cuándo se revisa | Pruebas |
 |---|---|---|---|
-| RN27: el pedido va a una dirección de su mismo cliente | Llave foránea compuesta `pedido_direccion_del_cliente (id_direccion, id_cliente) → direccion`. Reemplaza a la llave simple. | Inmediata | T01-T06 |
+| RN27: el pedido va a una dirección de su mismo cliente | Por estructura: `pedido` ya no guarda `id_cliente` y su cliente es el dueño de su dirección (3FN). Antes de quitar la columna, la llave compuesta `pedido_direccion_del_cliente` comprueba los datos. `direccion_conserva_su_cliente` impide pasar a otro cliente una dirección con pedidos, y `pedido_conserva_su_cliente` mover un pedido a la dirección de otro cliente. | Inmediata | T01-T06 |
 | Una sola dirección principal por cliente | `es_principal` vale `true` o `null` (`principal_solo_verdadero`), y `direccion_principal_unica (id_cliente, es_principal)` admite muchos `null` y un solo `true` | Inmediata | T43-T46, C5 |
 | RN09: un pedido solo tiene productos de su restaurante | `detalle_del_restaurante` (antes de insertar o cambiar una línea). `producto_vendido_no_cambia_restaurante` y `pedido_conserva_su_restaurante` cubren el otro lado: mover un producto vendido o cambiar el restaurante de un pedido. | Inmediata | T07-T11, C1, C2 |
-| RN12: solo se califica un pedido entregado, por su cliente, a su restaurante y al domiciliario que entregó | `calificacion_de_pedido_entregado` (antes de insertar o cambiar). `pedido_calificado_no_cambia` impide cambiar el estado, el cliente, el restaurante o el domiciliario de un pedido ya calificado. Los duplicados por tipo los impiden `calificacion_domiciliario_unica` y el disparador `calificacion_restaurante_unica` de 007. | Inmediata | T12-T23 |
+| RN12: solo se califica un pedido entregado, por su cliente, a su restaurante y al domiciliario que entregó | Cliente, restaurante y domiciliario salen del pedido (007), así que no pueden ser otros. `calificacion_de_pedido_entregado` (antes de insertar o cambiar) exige que el pedido esté entregado y que tenga domiciliario si se le califica. `pedido_calificado_no_cambia` impide cambiar el estado, la dirección, el restaurante o el domiciliario de un pedido ya calificado. `calificacion_por_tipo_unica (id_pedido, tipo)` deja una calificación de cada tipo por pedido. | Inmediata | T12-T23 |
 | RN25: toda persona es cliente, domiciliario o ambos | Disparadores de restricción `persona_con_rol`, `cliente_deja_persona_con_rol` y `domiciliario_deja_persona_con_rol`, que llaman a `comprobar_persona_con_rol` | Al hacer commit, porque la persona se inserta antes que su rol | T35-T39 |
 | RN26: el domiciliario tiene teléfono | `domiciliario_con_telefono` y `persona_domiciliario_con_telefono`. Un teléfono en blanco cuenta como vacío (`btrim`). | Inmediata | T40-T42 |
 | Todo pedido tiene al menos un producto | Disparadores de restricción `pedido_con_total_correcto` y `detalle_cuadra_total`, que llaman a `comprobar_total_del_pedido` | Al hacer commit, porque el pedido se inserta antes que su detalle | T28, T33 |
@@ -58,14 +58,13 @@ defecto, las dos sesiones confirman y la regla queda rota. Las pruebas C1 a C4 l
 | C5 | read committed | Dos direcciones principales simultáneas del mismo cliente. El `unique` hace esperar a B hasta que A confirma y luego la rechaza. Las restricciones declarativas no tienen este problema. |
 
 Conclusión: las transacciones que tocan reglas con disparador deben correr en `serializable` y, si
-reciben 40001, repetirse completas. Si alguna quedó mal, el
-[diagnóstico](../consultas/diagnostico_integridad.sql) encuentra las filas que incumplen.
+reciben 40001, repetirse completas.
 
 ## Datos que ya existen
 
 Los disparadores solo revisan las filas que se insertan o cambian después de crearlos.
-[diagnostico_integridad.sql](../consultas/diagnostico_integridad.sql) revisa los datos que ya existen:
-cada consulta devuelve las filas que incumplen una regla. No corrige nada.
+[diagnostico_integridad.sql](../consultas/diagnostico_integridad.sql) revisa los datos que ya existen
+antes de aplicar 010: cada consulta devuelve las filas que incumplen una regla. No corrige nada.
 
 Con los seeds no devuelve filas. Con [datos_incoherentes.sql](../pruebas/datos_incoherentes.sql) devuelve
 una fila por regla:
@@ -73,7 +72,7 @@ una fila por regla:
 ```
 RN27|5|1|3|2
 RN09|1|1|1|7|2
-RN12|6|6|entregado|2|5|1|1||16
+RN12|6|6|restaurante|en camino|16
 RN25|930|Sin|Rol
 RN26|13|Carlos|Pacheco
 PRINCIPAL|1|1|2
@@ -88,7 +87,7 @@ si una restricción falla, la migración se detiene y no aplica nada.
 |---|---|
 | RN27 | Apuntar el pedido a una dirección de su cliente, o corregir el dueño de la dirección. |
 | RN09 | Cambiar la línea a un producto del restaurante del pedido, o borrarla y ajustar el total. |
-| RN12 | Corregir el cliente, el restaurante o el domiciliario de la calificación, o borrarla si el pedido no se entregó. |
+| RN12 | Borrar la calificación si el pedido no se entregó, o la del domiciliario si el pedido no tuvo. |
 | RN25 | Darle un rol a la persona o borrarla. |
 | RN26 | Registrar el teléfono del domiciliario. |
 | PRINCIPAL | Dejar una sola dirección principal por cliente. |

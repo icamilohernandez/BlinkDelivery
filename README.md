@@ -196,13 +196,11 @@ base de datos con llaves foráneas compuestas, `unique` y disparadores
 `docs/AuditoriaNormalizacion.md` revisa cada tabla: claves candidatas, dependencias
 funcionales y forma normal alcanzada.
 
-- Todas las tablas están en BCNF, excepto `pedido` y `calificacion`.
-- `pedido` queda en 2FN por la dependencia `id_direccion → id_cliente`. Se mantiene como
-  excepción justificada: el cliente es un hecho propio del pedido, la dirección nunca cambia
-  de dueño y es la consulta más frecuente. La llave foránea compuesta de 010 (RN27) impide que
-  no coincidan.
-- `calificacion` queda en 2FN por `id_pedido → id_cliente, id_restaurante`. Los disparadores de
-  la RN12 impiden que no coincidan con el pedido.
+- Todas las tablas están en 3FN y en BCNF: en cada una, todo determinante es clave candidata.
+- `pedido` y `calificacion` estaban en 2FN hasta la Entrega 2. `pedido.id_cliente` dependía de
+  `id_direccion`, y `calificacion.id_cliente` e `id_restaurante` dependían de `id_pedido`. Se
+  quitaron esas columnas (010 y 007): el cliente de un pedido es el dueño de su dirección, y el
+  cliente y el restaurante de una calificación son los de su pedido.
 - Los datos derivados (`pedido.total` y `restaurante.calificacion_promedio`) se guardan por
   rendimiento. Desde 010, unos disparadores rechazan un total que no cuadra y recalculan el
   promedio.
@@ -221,10 +219,10 @@ La carpeta `migraciones/` contiene el esquema de la base de datos en scripts num
 | `004_crear_productos.sql` | Tabla `producto` |
 | `005_crear_pedidos.sql` | Tablas `pedido` y `detalle_pedido` |
 | `006_crear_calificaciones.sql` | Tabla `calificacion` |
-| `007_calificacion_por_tipo.sql` | Calificación al restaurante y al domiciliario del mismo pedido |
+| `007_calificacion_por_tipo.sql` | Calificación al restaurante y al domiciliario del mismo pedido; calificacion en BCNF |
 | `008_categoria_del_producto.sql` | Categoría opcional del producto |
 | `009_barrio_de_la_direccion.sql` | Barrio opcional de la dirección |
-| `010_reglas_de_integridad.sql` | Reglas de negocio entre tablas: llaves compuestas y disparadores |
+| `010_reglas_de_integridad.sql` | Reglas de negocio entre tablas con disparadores; pedido en BCNF |
 | `011_bitacora_y_procedimientos.sql` | Bitácora de estados del pedido y procedimientos del negocio |
 
 Los scripts deben ejecutarse en orden, porque algunas tablas dependen de otras mediante claves

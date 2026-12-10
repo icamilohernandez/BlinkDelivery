@@ -10,7 +10,12 @@ Para cada tabla de las migraciones se siguieron los mismos pasos:
    cumplirse pero no, con un contraejemplo.
 4. Verificar 1FN, 2FN, 3FN y BCNF: una tabla está en BCNF si, para toda DF no trivial X → A,
    X es superclave.
-5. Concluir la forma normal alcanzada, o documentar la excepción con su justificación.
+5. Concluir la forma normal alcanzada.
+
+BCNF implica 3FN: si en toda DF no trivial el determinante es superclave, ningún atributo no primo
+depende de otro atributo no primo (no hay dependencias transitivas) ni de una parte de la clave (no
+hay dependencias parciales). Por eso, en cada tabla, mostrar que todo determinante es superclave
+explica a la vez por qué está en 3FN y por qué está en BCNF.
 
 Las DF se obtienen de las reglas del negocio, no de los datos. Los datos semilla se usan para
 lo contrario: un solo contraejemplo demuestra que una DF no existe.
@@ -60,7 +65,6 @@ ser un atributo simple en las correcciones.
 - DF: `id_direccion → id_cliente, alias, direccion_texto, ciudad, barrio, referencia, es_principal`.
 - Desde 010, `es_principal` vale `true` o `null`, y `unique (id_cliente, es_principal)` deja un
   solo `true` por cliente. Ese unique no es clave candidata: admite muchos `null` por cliente.
-  `unique (id_direccion, id_cliente)` contiene la clave, así que es superclave y no cambia nada.
 - DF que no se cumplen:
   - `direccion_texto ↛ ciudad`: cada municipio tiene su propia nomenclatura; "Calle 30 # 19-40"
     puede existir en Barranquilla y en Soledad.
@@ -94,14 +98,14 @@ ser un atributo simple en las correcciones.
 - DF que no se cumplen:
   - `id_restaurante ↛ id_categoria`: La Brasa del Prado está en Asados y en Comida típica.
   - `id_categoria ↛ id_restaurante`: Comida rápida tiene a Burger Norte y a Pizzería Bella Napoli.
-- 2FN: es la única tabla con clave compuesta, pero no tiene atributos no primos.
+- 2FN: tiene clave compuesta, pero no tiene atributos no primos.
 - Verificación: **BCNF.** Además existe por la 1FN: guardar las categorías como lista dentro de
   `restaurante` violaría la atomicidad.
 
 ### producto
 
 - Claves candidatas: `id_producto`.
-- DF: `id_producto → id_restaurante, nombre, descripcion, precio, disponible`.
+- DF: `id_producto → id_restaurante, nombre, descripcion, precio, disponible, id_categoria`.
 - DF que no se cumplen: `nombre ↛ precio`: una "Gaseosa" puede costar distinto en cada restaurante.
 - Observación: si se declarara que un restaurante no repite nombres de producto,
   `(id_restaurante, nombre)` sería otra clave candidata, y la tabla seguiría en BCNF.
@@ -124,70 +128,59 @@ ser un atributo simple en las correcciones.
 ### pedido
 
 - Claves candidatas: `id_pedido`.
-- DF:
-  - `id_pedido →` todas las demás columnas.
-  - `id_direccion → id_cliente`: cada dirección pertenece a un solo cliente (RN02) y el pedido
-    se entrega en una dirección del mismo cliente que lo hace.
-- Verificación:
-  - 1FN y 2FN: se cumplen (clave de una sola columna).
-  - 3FN: **no se cumple.** `id_direccion` no es superclave de `pedido` (una dirección está en
-    varios pedidos) e `id_cliente` no es atributo primo. Es una dependencia transitiva:
-    `id_pedido → id_direccion → id_cliente`.
-  - BCNF: tampoco.
-- Conclusión: es la única tabla que no está en 3FN. Ver la sección Excepción: pedido.
+- Columnas: `id_pedido, id_restaurante, id_domiciliario, id_direccion, estado, fecha_pedido,
+  total, notas`.
+- DF: `id_pedido →` todas las demás columnas.
+- DF que no se cumplen:
+  - `id_direccion ↛ id_restaurante`: desde una misma dirección se pide a varios restaurantes.
+  - `id_domiciliario ↛ id_direccion`: un domiciliario entrega en muchas direcciones.
+- Verificación: el único determinante es la clave. **3FN y BCNF.**
 - Observación: `total` es un dato derivado del detalle (ver Datos derivados).
 
 ### calificacion
 
-- Claves candidatas: `id_calificacion`. Desde 007 un pedido tiene hasta dos calificaciones, una al
-  restaurante y otra al domiciliario, así que `id_pedido` dejó de ser clave.
-- DF:
-  - `id_calificacion → id_pedido, id_cliente, id_restaurante, id_domiciliario, puntuacion, comentario, fecha`.
-  - `id_pedido → id_cliente, id_restaurante`: son el cliente y el restaurante del pedido (RN12).
+- Claves candidatas: `id_calificacion` y `(id_pedido, tipo)` (`calificacion_por_tipo_unica`): un
+  pedido tiene como máximo una calificación al restaurante y una al domiciliario.
+- Columnas: `id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha`.
+- DF: `id_calificacion →` todas las demás; `id_pedido, tipo → id_calificacion, puntuacion,
+  comentario, fecha`.
 - DF que no se cumplen: `id_pedido ↛ puntuacion`. Las dos calificaciones de un pedido pueden tener
   puntuaciones distintas.
-- Verificación:
-  - 1FN y 2FN: se cumplen (clave de una sola columna).
-  - 3FN: **no se cumple.** `id_pedido` no es superclave e `id_cliente` e `id_restaurante` no son
-    atributos primos. Es una dependencia transitiva: `id_calificacion → id_pedido → id_cliente`.
-  - BCNF: tampoco.
-- Conclusión: excepción justificada, igual que `pedido`. Ver la sección Excepción: calificacion.
+- Verificación: los dos determinantes son claves candidatas. **3FN y BCNF.**
 
 
-## Excepción: pedido
+## Cómo pedido y calificacion llegaron a BCNF
 
-La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidió mantener
-`id_cliente` en `pedido` como excepción justificada:
+Hasta la Entrega 2, las dos tablas estaban en 2FN:
 
-1. **El cliente es un hecho propio del pedido.** Es quien lo paga y quien puede calificarlo
-   (RN08, RN12). En el EER es una relación propia ("cliente realiza pedido"), distinta de
-   "dirección es destino de pedido".
-2. **La anomalía de actualización no ocurre.** Una dependencia transitiva es peligrosa cuando el
-   valor intermedio cambia. Aquí no: la dirección es entidad débil del cliente y su dueño nunca
-   cambia.
-3. **Es la consulta más frecuente.** Los pedidos de un cliente son su pantalla principal;
-   guardar `id_cliente` evita una reunión con `direccion` en todas esas consultas.
-4. **El riesgo que queda está controlado.** El único riesgo es insertar un pedido con la
-   dirección de otro cliente (anomalía de inserción). Desde la migración 010 lo impide la llave
-   foránea compuesta `pedido_direccion_del_cliente (id_direccion, id_cliente) → direccion`
-   (RN27): la pareja dirección-cliente del pedido debe existir en `direccion`.
+- `pedido` guardaba `id_cliente`. Como el pedido se entrega en una dirección del mismo cliente que
+  lo hace (RN27) y cada dirección es de un solo cliente (RN02), se cumplía `id_direccion →
+  id_cliente`: una dependencia transitiva `id_pedido → id_direccion → id_cliente`.
+- `calificacion` guardaba `id_cliente`, `id_restaurante` e `id_domiciliario`, que son los del
+  pedido: `id_pedido → id_cliente, id_restaurante`, otra dependencia transitiva.
 
-## Excepción: calificacion
+Se descompusieron quitando las columnas que dependían de otra que no es clave. La descomposición es
+sin pérdida: lo quitado se recupera reuniendo con la tabla de la que depende.
 
-La DF `id_pedido → id_cliente, id_restaurante` hace que `calificacion` no esté en 3FN. La
-descomposición sin pérdida sería quitar las dos columnas y obtenerlas reuniendo con `pedido`. Se
-decidió mantenerlas:
+| Tabla | Se quitó | Migración | Se obtiene con |
+|---|---|---|---|
+| calificacion | `id_cliente`, `id_restaurante`; `id_domiciliario` pasó a `tipo` | 007 | `calificacion join pedido` (y `direccion` para el cliente) |
+| pedido | `id_cliente` | 010 | `pedido join direccion on direccion.id_direccion = pedido.id_direccion` |
 
-1. **Se consultan solas.** La aplicación lista las calificaciones de un restaurante y las de un
-   cliente; con las columnas no hace falta reunir con `pedido` en cada búsqueda.
-2. **La anomalía de actualización no ocurre.** El disparador `pedido_calificado_no_cambia` (010)
-   impide cambiar el cliente o el restaurante de un pedido que ya tiene calificaciones, así que el
-   valor intermedio no cambia.
-3. **La anomalía de inserción está controlada.** El disparador `calificacion_de_pedido_entregado`
-   (010) rechaza una calificación cuyo cliente o restaurante no sea el de su pedido. El
-   procedimiento `calificar_restaurante` (011) toma los dos valores del pedido.
+Antes de quitar `pedido.id_cliente`, 010 comprueba con una llave foránea compuesta que todos los
+pedidos cumplen RN27; si alguno no cumple, la migración se detiene sin cambiar nada. Además:
 
-   
+- RN27 queda garantizada por la estructura: el cliente del pedido es, por definición, el dueño de
+  su dirección. Dos disparadores impiden que ese cliente cambie sin querer: una dirección con
+  pedidos no pasa a otro cliente (`direccion_conserva_su_cliente`) y un pedido solo cambia a otra
+  dirección del mismo cliente (`pedido_conserva_su_cliente`).
+- En `calificacion` ya no puede quedar un cliente o un restaurante distinto al del pedido, así que
+  RN12 solo revisa que el pedido esté entregado y que tenga domiciliario si se califica al
+  domiciliario.
+- El costo es una reunión más en las consultas por cliente: los pedidos de un cliente se buscan
+  por sus direcciones.
+
+
 ## Datos derivados
 
 ### pedido.total
@@ -203,21 +196,12 @@ decidió mantenerlas:
 
 ### restaurante.calificacion_promedio
 
-- Se deriva de: el promedio de `puntuacion` de sus calificaciones.
+- Se deriva de: el promedio de `puntuacion` de las calificaciones al restaurante de sus pedidos.
   Sazón Costeño: (5 + 4 + 5 + 5) / 4 = 4.75.
 - Por qué se guarda: se muestra en cada búsqueda de restaurantes y se usa para ordenarlos.
 - Riesgo: que no coincida con las calificaciones.
 - Control: desde 010, el disparador `calificacion_actualiza_promedio` lo recalcula con cada
   calificación al restaurante que se inserta, cambia o borra.
-
-### calificacion.id_cliente y calificacion.id_restaurante
-
-- Se derivan de: `pedido`, a través de `id_pedido`.
-- Por qué se guardan: en el EER la calificación solo se relaciona con el pedido ("pedido genera
-  calificación"); estas columnas son una copia para consultar las calificaciones de un cliente o
-  de un restaurante sin pasar por `pedido`.
-- Riesgo: que no coincidan con los del pedido (violaría RN12).
-- Control: desde 010 lo validan los disparadores de la RN12 (ver Excepción: calificacion).
 
 ### historial_estado_pedido (011)
 
@@ -231,17 +215,19 @@ decidió mantenerlas:
 
 ## Resumen
 
-| Tabla | Claves candidatas | DF no triviales | Forma normal | Observación |
-|---|---|---|---|---|
-| persona | id_persona | id_persona → resto | BCNF | Resultado de la corrección de la Entrega 1 |
-| cliente | id_cliente, correo | id_cliente → resto; correo → resto | BCNF | Dos claves candidatas |
-| domiciliario | id_domiciliario | id_domiciliario → resto | BCNF | |
-| direccion | id_direccion | id_direccion → resto | BCNF | direccion_texto atómico |
-| restaurante | id_restaurante | id_restaurante → resto | BCNF | calificacion_promedio derivado |
-| categoria | id_categoria, nombre | id_categoria ↔ nombre | BCNF | |
-| restaurante_categoria | (id_restaurante, id_categoria) | solo triviales | BCNF | Existe por la 1FN |
-| producto | id_producto | id_producto → resto | BCNF | |
-| detalle_pedido | id_detalle_pedido | id_detalle_pedido → resto | BCNF | precio_unitario es hecho histórico |
-| pedido | id_pedido | id_pedido → resto; id_direccion → id_cliente | 2FN | Excepción justificada; total derivado |
-| calificacion | id_calificacion | id_calificacion → resto; id_pedido → id_cliente, id_restaurante | 2FN | Excepción justificada desde 007 |
-| historial_estado_pedido | (id_pedido, numero) | (id_pedido, numero) → resto | BCNF | Bitácora de 011 |
+Todas las tablas están en 3FN y en BCNF.
+
+| Tabla | Claves candidatas | DF no triviales | 3FN | BCNF | Observación |
+|---|---|---|---|---|---|
+| persona | id_persona | id_persona → resto | Sí | Sí | Resultado de la corrección de la Entrega 1 |
+| cliente | id_cliente, correo | id_cliente → resto; correo → resto | Sí | Sí | Dos claves candidatas |
+| domiciliario | id_domiciliario | id_domiciliario → resto | Sí | Sí | |
+| direccion | id_direccion | id_direccion → resto | Sí | Sí | direccion_texto atómico |
+| restaurante | id_restaurante | id_restaurante → resto | Sí | Sí | calificacion_promedio derivado |
+| categoria | id_categoria, nombre | id_categoria ↔ nombre | Sí | Sí | |
+| restaurante_categoria | (id_restaurante, id_categoria) | solo triviales | Sí | Sí | Existe por la 1FN |
+| producto | id_producto | id_producto → resto | Sí | Sí | |
+| detalle_pedido | id_detalle_pedido | id_detalle_pedido → resto | Sí | Sí | precio_unitario es hecho histórico |
+| pedido | id_pedido | id_pedido → resto | Sí | Sí | Sin id_cliente desde 010; total derivado |
+| calificacion | id_calificacion, (id_pedido, tipo) | cada clave → resto | Sí | Sí | Sin cliente ni restaurante desde 007 |
+| historial_estado_pedido | (id_pedido, numero) | (id_pedido, numero) → resto | Sí | Sí | Bitácora de 011 |

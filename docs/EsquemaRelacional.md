@@ -3,19 +3,15 @@ erDiagram
     persona ||--o| cliente : "se especializa en"
     persona ||--o| domiciliario : "se especializa en"
     cliente ||--o{ direccion : "registra"
-    cliente ||--o{ pedido : "realiza"
-    cliente ||--o{ calificacion : "emite"
     direccion ||--o{ pedido : "es destino de"
     restaurante ||--o{ producto : "ofrece"
     restaurante ||--o{ pedido : "prepara"
-    restaurante ||--o{ calificacion : "recibe"
     restaurante ||--o{ restaurante_categoria : "se clasifica en"
     categoria ||--o{ restaurante_categoria : "agrupa"
     domiciliario |o--o{ pedido : "entrega"
     pedido ||--|{ detalle_pedido : "contiene"
     producto ||--o{ detalle_pedido : "aparece en"
     pedido ||--o{ calificacion : "habilita"
-    domiciliario |o--o{ calificacion : "recibe"
     categoria |o--o{ producto : "clasifica"
     pedido ||--|{ historial_estado_pedido : "registra"
 
@@ -85,10 +81,9 @@ erDiagram
 
     pedido {
         integer id_pedido PK
-        integer id_cliente FK "cliente.id_cliente - ON DELETE RESTRICT: conserva historial de pedidos"
         integer id_restaurante FK "restaurante.id_restaurante - ON DELETE RESTRICT: conserva historial de pedidos"
         integer id_domiciliario FK "domiciliario.id_domiciliario - nulo hasta ser asignado - ON DELETE RESTRICT: conserva quien entrego"
-        integer id_direccion FK "direccion.id_direccion - ON DELETE RESTRICT: conserva el destino del pedido"
+        integer id_direccion FK "direccion.id_direccion - su dueno es el cliente del pedido (010) - ON DELETE RESTRICT: conserva el destino del pedido"
         varchar estado "30, recibido a entregado"
         date fecha_pedido "no nulo"
         numeric total "10-2, no nulo"
@@ -105,13 +100,11 @@ erDiagram
 
     calificacion {
         integer id_calificacion PK
-        integer id_pedido FK "pedido.id_pedido - una calificacion al restaurante y una al domiciliario - ON DELETE CASCADE: entidad debil del pedido"
-        integer id_cliente FK "cliente.id_cliente - ON DELETE RESTRICT: conserva historial de calificaciones"
-        integer id_restaurante FK "restaurante.id_restaurante - ON DELETE RESTRICT: conserva historial de calificaciones"
+        integer id_pedido FK "pedido.id_pedido - cliente, restaurante y domiciliario salen del pedido - ON DELETE CASCADE: entidad debil del pedido"
+        varchar tipo "15, restaurante o domiciliario - unico con id_pedido (007)"
         integer puntuacion "1 a 5"
         varchar comentario "200, nulo"
         date fecha "no nulo"
-        integer id_domiciliario FK "domiciliario.id_domiciliario - nulo si califica al restaurante - 007 - ON DELETE RESTRICT: conserva historial"
     }
 
     historial_estado_pedido {
@@ -133,16 +126,16 @@ incumplió.
 | persona | `persona_pk` | | |
 | cliente | `cliente_pk` | `cliente_es_persona` | `correo_cliente_unico` |
 | domiciliario | `domiciliario_pk` | `domiciliario_es_persona` | `vehiculo_valido`, `estado_domiciliario_valido` |
-| direccion | `direccion_pk` | `direccion_de_un_cliente` | `direccion_con_su_cliente`, `direccion_principal_unica`, `principal_solo_verdadero` (010) |
+| direccion | `direccion_pk` | `direccion_de_un_cliente` | `direccion_principal_unica`, `principal_solo_verdadero` (010) |
 | restaurante | `restaurante_pk` | | `estado_restaurante_valido`, `promedio_en_escala` |
 | categoria | `categoria_pk` | | `nombre_categoria_unico` |
 | restaurante_categoria | `restaurante_categoria_pk` | `categoria_de_un_restaurante`, `restaurante_de_una_categoria` | |
 | producto | `producto_pk` | `producto_de_un_restaurante`, `producto_en_categoria` (008) | `precio_positivo` |
-| pedido | `pedido_pk` | `pedido_de_un_cliente`, `pedido_a_un_restaurante`, `pedido_con_un_domiciliario`, `pedido_direccion_del_cliente` (010, reemplaza a `pedido_con_direccion`) | `estado_pedido_valido`, `total_no_negativo` |
+| pedido | `pedido_pk` | `pedido_a_un_restaurante`, `pedido_con_un_domiciliario`, `pedido_con_direccion` | `estado_pedido_valido`, `total_no_negativo` |
 | detalle_pedido | `detalle_pedido_pk` | `detalle_de_un_pedido`, `detalle_con_producto` | `cantidad_positiva`, `precio_unitario_positivo` |
-| calificacion | `calificacion_pk` | `calificacion_de_un_pedido`, `calificacion_de_un_cliente`, `calificacion_a_un_restaurante`, `calificacion_a_un_domiciliario` (007) | `puntuacion_en_escala`, `calificacion_domiciliario_unica` (007) |
+| calificacion | `calificacion_pk` | `calificacion_de_un_pedido` | `puntuacion_en_escala`, `tipo_calificacion_valido` y `calificacion_por_tipo_unica` (007) |
 | historial_estado_pedido | `historial_estado_pedido_pk` | `historial_de_un_pedido` | |
 
-La única calificación al restaurante por pedido no se puede declarar con `unique`, porque en esas
-filas `id_domiciliario` es nulo y el `unique` no compara nulos. La revisa el disparador
-`calificacion_restaurante_unica` de 007.
+`pedido_de_un_cliente` (005) y `calificacion_de_un_cliente` y `calificacion_a_un_restaurante` (006)
+se quitaron con sus columnas al llevar `pedido` (010) y `calificacion` (007) a BCNF. Ver
+[AuditoriaNormalizacion.md](AuditoriaNormalizacion.md).

@@ -15,7 +15,6 @@ A continuación se enlistan los índices generados por el motor de base de datos
 | cliente | correo_cliente_unico | correo | UNIQUE |
 | domiciliario | domiciliario_pk | id_domiciliario | PRIMARY KEY |
 | direccion | direccion_pk | id_direccion | PRIMARY KEY |
-| direccion | direccion_con_su_cliente | id_direccion, id_cliente | UNIQUE (010) |
 | direccion | direccion_principal_unica | id_cliente, es_principal | UNIQUE (010) |
 | restaurante | restaurante_pk | id_restaurante | PRIMARY KEY |
 | categoria | categoria_pk | id_categoria | PRIMARY KEY |
@@ -25,7 +24,7 @@ A continuación se enlistan los índices generados por el motor de base de datos
 | pedido | pedido_pk | id_pedido | PRIMARY KEY |
 | detalle_pedido | detalle_pedido_pk | id_detalle_pedido | PRIMARY KEY |
 | calificacion | calificacion_pk | id_calificacion | PRIMARY KEY |
-| calificacion | calificacion_domiciliario_unica | id_pedido, id_domiciliario | UNIQUE (007) |
+| calificacion | calificacion_por_tipo_unica | id_pedido, tipo | UNIQUE (007) |
 | historial_estado_pedido | historial_estado_pedido_pk | id_pedido, numero | PRIMARY KEY compuesta (011) |
 
 ## Conclusión

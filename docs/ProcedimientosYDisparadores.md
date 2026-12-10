@@ -85,8 +85,10 @@ Todos son por fila (`for each row`): cada regla mira los valores de la fila que 
 | `detalle_del_restaurante` | detalle_pedido: insert, update | before | No | Rechaza un producto de otro restaurante (RN09) |
 | `producto_vendido_no_cambia_restaurante` | producto: update | before | No | Rechaza mover de restaurante un producto ya vendido (RN09) |
 | `pedido_conserva_su_restaurante` | pedido: update | before | No | Rechaza cambiar el restaurante de un pedido con productos (RN09) |
-| `calificacion_de_pedido_entregado` | calificacion: insert, update | before | No | Rechaza calificar un pedido no entregado, o con otro cliente, restaurante o domiciliario (RN12) |
-| `pedido_calificado_no_cambia` | pedido: update | before | No | Rechaza cambiar el estado, el cliente, el restaurante o el domiciliario de un pedido calificado (RN12) |
+| `direccion_conserva_su_cliente` | direccion: update | before | No | Rechaza pasar a otro cliente una dirección con pedidos (RN27) |
+| `pedido_conserva_su_cliente` | pedido: update | before | No | Rechaza mover un pedido a la dirección de otro cliente (RN27) |
+| `calificacion_de_pedido_entregado` | calificacion: insert, update | before | No | Rechaza calificar un pedido no entregado, o al domiciliario de un pedido que no tuvo (RN12) |
+| `pedido_calificado_no_cambia` | pedido: update | before | No | Rechaza cambiar el estado, la dirección, el restaurante o el domiciliario de un pedido calificado (RN12) |
 | `domiciliario_con_telefono` | domiciliario: insert, update | before | No | Rechaza un domiciliario sin teléfono (RN26) |
 | `persona_domiciliario_con_telefono` | persona: update | before | No | Rechaza dejar sin teléfono a un domiciliario (RN26) |
 | `persona_con_rol` | persona: insert, update | after | Sí | Rechaza al confirmar una persona sin rol (RN25) |
@@ -95,6 +97,7 @@ Todos son por fila (`for each row`): cada regla mira los valores de la fila que 
 | `pedido_con_total_correcto` | pedido: insert, update | after | Sí | Rechaza al confirmar un pedido sin productos o con un total distinto de la suma del detalle |
 | `detalle_cuadra_total` | detalle_pedido: insert, update, delete | after | Sí | Lo mismo, cuando cambia el detalle |
 | `calificacion_actualiza_promedio` | calificacion: insert, update, delete | after | No | Recalcula `restaurante.calificacion_promedio` |
+| `pedido_borrado_actualiza_promedio` | pedido: delete | after | No | Recalcula el promedio cuando un pedido se borra con sus calificaciones |
 | `pedido_registra_estado` | pedido: insert, update | after | No | Escribe la bitácora `historial_estado_pedido` (011) |
 
 ### Por qué before para rechazar
@@ -150,6 +153,18 @@ domiciliario.
    Quedan el pedido 401 con las líneas 401 y 403, por 38 000, y su fila en la bitácora. La línea 402
    no existe.
 
+**Si una sentencia falla.** PostgreSQL marca la transacción como abortada y rechaza toda sentencia
+siguiente (`current transaction is aborted`) hasta que se haga:
+
+- `rollback`: se deshace toda la transacción; no queda nada de ella.
+- `rollback to savepoint`: se deshace solo lo posterior al savepoint y la transacción sigue viva.
+
+Un `commit` sobre una transacción abortada termina en `rollback`. Por ejemplo, si en la
+transacción 3 la línea 402 fuera el producto 7, que es de otro restaurante, el disparador de RN09
+la rechazaría: con `rollback to savepoint antes_de_la_bebida` el pedido 401 y su línea 401 siguen,
+y con `rollback` no quedaría nada. Si una regla aplazada (RN25, total) falla al hacer `commit`, se
+deshace toda la transacción.
+
 ## Anomalías con dos usuarios
 
 Un disparador consulta otras tablas con los datos confirmados en ese momento. Con `read committed`,
@@ -200,8 +215,14 @@ Sobre una base con 001 a 011 y los seeds:
 4. **Disparador aplazado:**
    `insert into persona (id_persona, nombre, apellido) values (950, 'Sin', 'Rol');`
    Falla al confirmarse, por RN25.
-5. **Transacción deshecha:** correr la transacción 3 de `transacciones.sql` y mostrar que la línea
-   402 no quedó.
+5. **Transacción deshecha:** correr la transacción 2 de `transacciones.sql` y mostrar que no quedó
+   el pedido 400 ni su fila en la bitácora. Luego la transacción 3: la línea 402 no quedó, pero el
+   resto del pedido 401 sí.
 6. **Anomalía con dos usuarios:** abrir dos ventanas de consulta en pgAdmin y seguir los pasos de
    `pruebas/concurrencia/rn09_read_committed_a.sql` y `_b.sql`. Luego repetir con `serializable`
    (`rn09_serializable_a.sql` y `_b.sql`) y mostrar el 40001.
+   - Anomalía: con `read committed`, el disparador de una sesión no ve lo que la otra aún no
+     confirma, y las dos confirman un pedido con un producto de otro restaurante (regla saltada).
+     Con el promedio pasa lo mismo: se pierde una calificación (actualización perdida).
+   - Nivel que la evita: `serializable`. PostgreSQL aborta una de las dos con 40001 y la
+     transacción se repite completa.
