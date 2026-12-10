@@ -5,7 +5,7 @@
 begin isolation level serializable;
 select pg_sleep(1);
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (300, 1, null, 2, 'recibido', now(), 9000, null);
+fecha_pedido, total, notas) values (300, 1, null, 2, 'recibido', current_date, 9000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (300, 300, 6, 1, 9000);
 commit;

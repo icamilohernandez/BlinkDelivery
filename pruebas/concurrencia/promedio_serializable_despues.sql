@@ -3,7 +3,7 @@
 -- C4B acepta repetir la transacción que falló con 40001
 begin isolation level serializable;
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (311, 311, 'restaurante', 5, null, now());
+values (311, 311, 'restaurante', 5, null, current_date);
 commit;
 
 -- C4 acepta el promedio del restaurante 5 cuenta las dos calificaciones

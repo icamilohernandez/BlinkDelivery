@@ -8,8 +8,8 @@ values (910, 'dos.sesiones@ejemplo.com', '', current_date);
 
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
 fecha_pedido, total, notas) values
-(310, 5, 18, 4, 'entregado', now(), 34000, null),
-(311, 5, 18, 4, 'entregado', now(), 34000, null);
+(310, 5, 18, 4, 'entregado', current_date, 34000, null),
+(311, 5, 18, 4, 'entregado', current_date, 34000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (310, 310, 23, 1, 34000), (311, 311, 23, 1, 34000);
 commit;

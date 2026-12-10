@@ -33,7 +33,7 @@ begin;
 
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
 fecha_pedido, total, notas)
-values (400, 1, null, 940, 'recibido', now(), 64000, null);
+values (400, 1, null, 940, 'recibido', current_date, 64000, null);
 
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (400, 400, 1, 2, 32000);
@@ -57,7 +57,7 @@ begin;
 
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
 fecha_pedido, total, notas)
-values (401, 1, null, 940, 'recibido', now(), 38000, 'Sin cebolla');
+values (401, 1, null, 940, 'recibido', current_date, 38000, 'Sin cebolla');
 
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (401, 401, 1, 1, 32000);

@@ -13,7 +13,7 @@
 -- T01 acepta pedido en una dirección del cliente 1
 begin;
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (100, 1, null, 2, 'recibido', now(), 6000, null);
+fecha_pedido, total, notas) values (100, 1, null, 2, 'recibido', current_date, 6000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (100, 100, 3, 1, 6000);
 commit;
@@ -65,37 +65,37 @@ update detalle_pedido set id_producto = 1 where id_detalle_pedido = 42;
 
 -- T12 acepta calificar al restaurante de un pedido entregado
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (100, 15, 'restaurante', 3, null, now());
+values (100, 15, 'restaurante', 3, null, current_date);
 
 -- T13 acepta calificar al domiciliario que entregó el mismo pedido
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (101, 15, 'domiciliario', 5, null, now());
+values (101, 15, 'domiciliario', 5, null, current_date);
 
 -- T14 rechaza calificacion_por_tipo_unica segunda calificación al restaurante del pedido
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (102, 15, 'restaurante', 4, null, now());
+values (102, 15, 'restaurante', 4, null, current_date);
 
 -- T15 rechaza calificacion_por_tipo_unica segunda calificación al domiciliario del pedido
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (103, 15, 'domiciliario', 4, null, now());
+values (103, 15, 'domiciliario', 4, null, current_date);
 
 -- T16 rechaza RN12 calificar al domiciliario de un pedido que no tuvo domiciliario
 begin;
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (105, 1, null, 2, 'entregado', now(), 6000, 'Recogido en el local');
+fecha_pedido, total, notas) values (105, 1, null, 2, 'entregado', current_date, 6000, 'Recogido en el local');
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (105, 105, 3, 1, 6000);
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (104, 105, 'domiciliario', 4, null, now());
+values (104, 105, 'domiciliario', 4, null, current_date);
 rollback;
 
 -- T17 rechaza RN12 calificar un pedido no entregado
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (105, 20, 'restaurante', 4, null, now());
+values (105, 20, 'restaurante', 4, null, current_date);
 
 -- T18 rechaza tipo_calificacion_valido calificación de un tipo que no existe
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (106, 16, 'producto', 4, null, now());
+values (106, 16, 'producto', 4, null, current_date);
 
 -- T19 acepta la calificación es del cliente y del restaurante de su pedido
 select comprobar(d.id_cliente = 1 and pe.id_restaurante = 2, 'calificación 100 del cliente 1 al restaurante 2')
@@ -151,12 +151,12 @@ rollback;
 
 -- T28 rechaza productos pedido sin productos
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (102, 1, null, 2, 'recibido', now(), 0, null);
+fecha_pedido, total, notas) values (102, 1, null, 2, 'recibido', current_date, 0, null);
 
 -- T29 rechaza total pedido cuyo total no es la suma del detalle
 begin;
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (103, 1, null, 2, 'recibido', now(), 9999, null);
+fecha_pedido, total, notas) values (103, 1, null, 2, 'recibido', current_date, 9999, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (103, 103, 3, 1, 6000);
 commit;
@@ -305,7 +305,7 @@ call calificar_restaurante(113, 16, 7, null);
 -- T59 acepta la bitácora registra los pedidos nuevos
 begin;
 insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (104, 1, null, 2, 'recibido', now(), 6000, null);
+fecha_pedido, total, notas) values (104, 1, null, 2, 'recibido', current_date, 6000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (104, 104, 3, 1, 6000);
 select comprobar(count(numero) = 1, 'bitácora del pedido 104')

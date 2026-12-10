@@ -5,5 +5,5 @@
 begin isolation level read committed;
 select pg_sleep(1);
 insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
-values (311, 311, 'restaurante', 5, null, now());
+values (311, 311, 'restaurante', 5, null, current_date);
 commit;
