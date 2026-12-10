@@ -161,15 +161,20 @@ ser un atributo simple en las correcciones.
 
 ## Cómo pedido y calificacion llegaron a BCNF
 
-Hasta la Entrega 2, las dos tablas estaban en 2FN:
+Hasta la Entrega 2 ninguna de las dos estaba en 3FN:
 
 - `pedido` guardaba `id_cliente`. Como el pedido se entrega en una dirección del mismo cliente que
   lo hace (RN27) y cada dirección es de un solo cliente (RN02), se cumplía `id_direccion →
-  id_cliente`: una dependencia transitiva `id_pedido → id_direccion → id_cliente`.
-- `calificacion` guardaba `id_cliente`, `id_restaurante` e `id_domiciliario`, que son los del
-  pedido: `id_pedido → id_cliente, id_restaurante`, otra dependencia transitiva.
+  id_cliente`: una dependencia transitiva `id_pedido → id_direccion → id_cliente`. La tabla
+  estaba en 2FN, pero no en 3FN.
+- `calificacion` guardaba `id_cliente`, `id_restaurante` e `id_domiciliario`. Para admitir una
+  calificación al restaurante y otra al domiciliario del mismo pedido, `id_pedido` dejó de ser
+  único y pasó a ser solo parte de la clave. Pero el cliente, el restaurante y el domiciliario son
+  los del pedido: `id_pedido → id_cliente, id_restaurante, id_domiciliario` dependía de una parte
+  de la clave. Era una dependencia parcial, así que la tabla no estaba ni en 2FN.
 
-Se descompusieron quitando las columnas que dependían de otra que no es clave. La descomposición es
+Se descompusieron quitando las columnas que dependían de otra que no es clave o de una parte de
+ella. La descomposición es
 sin pérdida: lo quitado se recupera reuniendo con la tabla de la que depende.
 
 | Tabla | Se quitó | Migración | Se obtiene con |

@@ -215,12 +215,14 @@ Sobre una base con 001 a 011 y los seeds:
 4. **Disparador aplazado:**
    `insert into persona (id_persona, nombre, apellido) values (950, 'Sin', 'Rol');`
    Falla al confirmarse, por RN25.
-5. **Transacción deshecha:** correr la transacción 2 de `transacciones.sql` y mostrar que no quedó
-   el pedido 400 ni su fila en la bitácora. Luego la transacción 3: la línea 402 no quedó, pero el
-   resto del pedido 401 sí.
-6. **Anomalía con dos usuarios:** abrir dos ventanas de consulta en pgAdmin y seguir los pasos de
-   `pruebas/concurrencia/rn09_read_committed_a.sql` y `_b.sql`. Luego repetir con `serializable`
-   (`rn09_serializable_a.sql` y `_b.sql`) y mostrar el 40001.
+5. **Transacción deshecha:** correr `transacciones.sql` completo (la transacción 1 crea la clienta
+   940 que usan las otras dos) y mostrar que no quedó el pedido 400 ni su fila en la bitácora, y
+   que del pedido 401 no quedó la línea 402, pero sí el resto.
+6. **Anomalía con dos usuarios:** correr antes `pruebas/comprobar.sql`. Abrir dos ventanas de
+   consulta en pgAdmin, correr `pruebas/concurrencia/rn09_read_committed_a.sql` en una y, antes de
+   10 segundos, `_b.sql` en la otra. `rn09_read_committed_despues.sql` muestra la línea incoherente
+   y la deshace. Luego repetir con `rn09_serializable_a.sql` y `_b.sql`, mostrar el 40001 y correr
+   `rn09_serializable_despues.sql`.
    - Anomalía: con `read committed`, el disparador de una sesión no ve lo que la otra aún no
      confirma, y las dos confirman un pedido con un producto de otro restaurante (regla saltada).
      Con el promedio pasa lo mismo: se pierde una calificación (actualización perdida).

@@ -183,7 +183,8 @@ Algunas reglas dependen de otras filas o de otras tablas. Desde la migración 01
 base de datos con disparadores (`docs/ReglasIntegridad.md`):
 
 - RN09: un pedido solo tiene productos de su mismo restaurante.
-- RN12: solo se califica un pedido entregado, y al domiciliario solo si el pedido tuvo uno.
+- RN12 y RN24: solo se califica un pedido entregado, una vez a su restaurante y una vez a su
+  domiciliario, si tuvo uno.
 - RN25: no hay personas sin rol.
 - RN26: el domiciliario debe tener teléfono.
 - RN27: el pedido va a una dirección del mismo cliente. Se cumple por estructura: el cliente del
@@ -199,9 +200,10 @@ base de datos con disparadores (`docs/ReglasIntegridad.md`):
 funcionales y forma normal alcanzada.
 
 - Todas las tablas están en 3FN y en BCNF: en cada una, todo determinante es clave candidata.
-- `pedido` y `calificacion` estaban en 2FN hasta la Entrega 2. `pedido.id_cliente` dependía de
-  `id_direccion`, y `calificacion.id_cliente` e `id_restaurante` dependían de `id_pedido`. Se
-  quitaron esas columnas (010 y 007): el cliente de un pedido es el dueño de su dirección, y el
+- Hasta la Entrega 2, `pedido` estaba en 2FN: `pedido.id_cliente` dependía de `id_direccion`
+  (dependencia transitiva). `calificacion` no llegaba a 2FN: al admitir dos calificaciones por
+  pedido, `id_pedido` quedó como parte de la clave, y `id_cliente` e `id_restaurante` dependían
+  solo de esa parte (dependencia parcial). Se quitaron esas columnas (010 y 007): el cliente de un pedido es el dueño de su dirección, y el
   cliente y el restaurante de una calificación son los de su pedido.
 - Los datos derivados (`pedido.total` y `restaurante.calificacion_promedio`) se guardan por
   rendimiento. Desde 010, unos disparadores rechazan un total que no cuadra y recalculan el
@@ -295,7 +297,8 @@ detalle está en `docs/Indices.md`.
 4. Ejecutar las migraciones `007`, `008` y `009`.
 5. Ejecutar `consultas/diagnostico_integridad.sql`: no debe devolver filas.
 6. Ejecutar las migraciones `010` y `011`. Los seeds van antes, porque no cumplen lo que exige 010.
-7. Ejecutar las consultas de `consultas/`.
+7. Ejecutar `banco_consultas.sql`, `consultas_join.sql` y `transacciones.sql`. El diagnóstico ya no
+   se corre: usa `pedido.id_cliente`, que 010 quita.
 
 `bash pruebas/ejecutar_pruebas.sh` hace todo esto sobre una base local con psql y corre las
 pruebas. Resultado: 94 OK y 0 FALLO.

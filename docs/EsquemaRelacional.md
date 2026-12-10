@@ -60,7 +60,7 @@ erDiagram
 
     categoria {
         integer id_categoria PK
-        varchar nombre "50, no nulo"
+        varchar nombre "50, no nulo, unico"
     }
 
     restaurante_categoria {

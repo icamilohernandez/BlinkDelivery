@@ -21,8 +21,8 @@ Claude Code (Anthropic), un asistente de programación que trabaja sobre el repo
 - Dejar en el repositorio solo lo de la base de datos: se quitaron la aplicación Java, la interfaz
   web y su configuración.
 - Adaptar los guiones para que corran en pgAdmin, sin comandos de psql.
-- Llevar `pedido` y `calificacion` de 2FN a BCNF, quitando las columnas que dependían de otra que
-  no es clave, y ajustar disparadores, consultas y pruebas.
+- Llevar `pedido` y `calificacion` a BCNF, quitando las columnas con dependencias transitivas o
+  parciales, y ajustar disparadores, consultas y pruebas.
 - Revisar el esquema contra la rúbrica del corte 2: dar nombre propio a todas las restricciones,
   dejar las fechas en `date`, quitar de 007 a 009 lo que no se vio en clase (índices parciales,
   identidad, conversiones de tipo) y agregar las pruebas del servidor rechazando datos.
