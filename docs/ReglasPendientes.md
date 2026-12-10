@@ -1,16 +1,20 @@
-
 # Reglas pendientes
 
-Reglas de negocio que no se pueden expresar con restricciones declarativas,
-porque dependen de otras filas o de otras tablas. Se protegerán en la Entrega 3.
+Reglas de negocio que dependen de otras filas o de otras tablas. Desde la migración 010 todas las
+cumple la base de datos. El detalle y las pruebas están en [ReglasIntegridad.md](ReglasIntegridad.md).
 
-| Regla | Por qué no cabe en un CHECK | Cómo se resolverá |
+| Regla | Estado | Cómo |
 |---|---|---|
-| RN09: un pedido solo tiene productos de su mismo restaurante | Compara detalle_pedido con producto y pedido | Trigger de validación |
-| RN12: solo se califica un restaurante donde se compró | Compara calificacion con pedido | Trigger de validación |
-| RN25: no hay personas sin rol | Exige una fila en cliente o en domiciliario | Trigger o función |
-| RN26: el domiciliario debe tener teléfono | El teléfono está en persona y el rol en domiciliario | Trigger de validación |
-| RN27: el pedido va a una dirección de su mismo cliente | Compara pedido con direccion | Trigger de validación |
-| Una sola dirección principal por cliente | Compara varias filas de direccion | Trigger |
-| El total del pedido es la suma de su detalle | Compara pedido con detalle_pedido | Función o trigger |
-| El promedio del restaurante coincide con sus calificaciones | Es un dato derivado de otra tabla | Trigger |
+| RN09: un pedido solo tiene productos de su mismo restaurante | Resuelta en 010 | Disparadores `before` sobre detalle_pedido, producto y pedido |
+| RN12: solo se califica un pedido entregado, del mismo cliente y restaurante | Resuelta en 010 | Disparadores `before` sobre calificacion y pedido |
+| RN27: el pedido va a una dirección de su mismo cliente | Resuelta en 010 | Llave foránea compuesta |
+| Una sola dirección principal por cliente | Resuelta en 010 | es_principal en true o null y unique |
+| RN25: no hay personas sin rol | Resuelta en 010 | Disparadores de restricción aplazados hasta el commit |
+| RN26: el domiciliario debe tener teléfono | Resuelta en 010 | Disparadores `before` sobre domiciliario y persona |
+| El total del pedido es la suma de su detalle | Resuelta en 010 | Disparadores de restricción aplazados hasta el commit |
+| Todo pedido tiene al menos un producto | Resuelta en 010 | Los mismos disparadores aplazados |
+| El promedio del restaurante coincide con sus calificaciones | Resuelta en 010 | Disparador `after` que lo recalcula |
+
+Queda pendiente la concurrencia: con el nivel de aislamiento por defecto, dos sesiones simultáneas
+pueden saltarse una regla con disparador. Ver la sección "Dos sesiones a la vez" de
+[ReglasIntegridad.md](ReglasIntegridad.md).

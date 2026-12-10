@@ -58,15 +58,17 @@ docs/
 ├── diccionario_datos_domicilios  (2).xlsx
 ├── CorreccionesEntrega1.md
 ├── AuditoriaNormalizacion.md
-└── ReglasPendientes.md
+├── ReglasPendientes.md
+├── ReglasIntegridad.md
+├── ProcedimientosYDisparadores.md
+├── Entrega3.md
+└── DeclaracionIA.md
 migraciones/
 ├── 001_crear_personas_y_roles.sql
-├── 002_crear_direcciones.sql
-├── 003_crear_restaurantes_y_categorias.sql
-├── 004_crear_productos.sql
-├── 005_crear_pedidos.sql
-├── 006_crear_calificaciones.sql
-└── 008_crear_indices.sql
+├── ...
+├── 009_barrio_y_fechas_con_hora.sql
+├── 010_reglas_de_integridad.sql
+└── 011_bitacora_y_procedimientos.sql
 seeds/
 ├── Datos_Personas_Roles.sql
 ├── Datos_direcciones.sql
@@ -76,7 +78,15 @@ seeds/
 ├── Datos_calificaciones.sql
 └── datos_volumen.sql
 consultas/
-└── banco_consultas.sql
+├── banco_consultas.sql
+├── consultas_join.sql
+├── diagnostico_integridad.sql
+└── transacciones.sql
+pruebas/
+├── ejecutar_pruebas.sh
+├── pruebas_reglas.sql
+├── concurrencia/
+└── java/
 ```
 
 ## Documentación
@@ -90,7 +100,11 @@ consultas/
 | `diccionario_datos_domicilios  (2).xlsx` | Diccionario de datos de todas las tablas |
 | `CorreccionesEntrega1.md` | Cambios hechos a partir de las observaciones de la Entrega 1 |
 | `AuditoriaNormalizacion.md` | Dependencias funcionales y forma normal de cada tabla |
-| `ReglasPendientes.md` | Reglas de negocio que se protegerán en la Entrega 3 |
+| `ReglasPendientes.md` | Estado de las reglas que dependen de otras tablas |
+| `ReglasIntegridad.md` | Cada regla con su mecanismo en la base, sus pruebas y el orden de aplicación |
+| `ProcedimientosYDisparadores.md` | Procedimientos, disparadores, transacciones, anomalías con dos usuarios y guion de la sustentación |
+| `Entrega3.md` | Dónde está cada punto de la rúbrica de la Entrega 3 |
+| `DeclaracionIA.md` | Uso de inteligencia artificial y cómo se verificó |
 
 ## Requisitos
 
@@ -154,11 +168,11 @@ Las migraciones protegen los datos con:
   - **Cascada** solo para lo que no existe sin su padre: dirección, línea de pedido,
     calificación, producto y `restaurante_categoria`.
 
-### Reglas pendientes
+### Reglas de integridad
 
-Algunas reglas dependen de otras filas o de otras tablas y no se pueden expresar con
-restricciones declarativas. Están registradas en `docs/ReglasPendientes.md` y se protegerán en
-la Entrega 3:
+Algunas reglas dependen de otras filas o de otras tablas. Desde la migración 010 las cumple la
+base de datos con llaves foráneas compuestas, `unique` y disparadores
+(`docs/ReglasIntegridad.md`):
 
 - RN09: un pedido solo tiene productos de su mismo restaurante.
 - RN12: solo se califica un restaurante donde se compró.
@@ -174,12 +188,16 @@ la Entrega 3:
 `docs/AuditoriaNormalizacion.md` revisa cada tabla: claves candidatas, dependencias
 funcionales y forma normal alcanzada.
 
-- Todas las tablas están en BCNF, excepto `pedido`.
+- Todas las tablas están en BCNF, excepto `pedido` y `calificacion`.
 - `pedido` queda en 2FN por la dependencia `id_direccion → id_cliente`. Se mantiene como
   excepción justificada: el cliente es un hecho propio del pedido, la dirección nunca cambia
-  de dueño y es la consulta más frecuente. El riesgo que queda se controla con la RN27.
+  de dueño y es la consulta más frecuente. La llave foránea compuesta de 010 (RN27) impide que
+  no coincidan.
+- `calificacion` queda en 2FN por `id_pedido → id_cliente, id_restaurante`. Los disparadores de
+  la RN12 impiden que no coincidan con el pedido.
 - Los datos derivados (`pedido.total` y `restaurante.calificacion_promedio`) se guardan por
-  rendimiento y se documenta cómo se controlarán.
+  rendimiento. Desde 010, unos disparadores rechazan un total que no cuadra y recalculan el
+  promedio.
 
 ## Base de datos
 
@@ -195,7 +213,11 @@ La carpeta `migraciones/` contiene el esquema de la base de datos en scripts num
 | `004_crear_productos.sql` | Tabla `producto` |
 | `005_crear_pedidos.sql` | Tablas `pedido` y `detalle_pedido` |
 | `006_crear_calificaciones.sql` | Tabla `calificacion` |
-| `008_crear_indices.sql` | Índice `idx_pedido_cliente` |
+| `007_calificacion_por_tipo_y_horarios.sql` | Calificación al restaurante y al domiciliario; horarios del restaurante |
+| `008_identidad_y_categoria_producto.sql` | Ids generados y categoría del producto |
+| `009_barrio_y_fechas_con_hora.sql` | Barrio de la dirección; fechas con hora |
+| `010_reglas_de_integridad.sql` | Reglas de negocio entre tablas: llaves compuestas y disparadores |
+| `011_bitacora_y_procedimientos.sql` | Bitácora de estados del pedido y procedimientos del negocio |
 
 Los scripts deben ejecutarse en orden, porque algunas tablas dependen de otras mediante claves
 foráneas.
@@ -244,9 +266,14 @@ las migraciones y de los datos semilla; nunca en la base del banco de consultas.
 ## Cómo reconstruir la base de datos
 
 1. Crear una base de datos vacía en PostgreSQL.
-2. Ejecutar las migraciones de la `001` a la `008`, en orden.
+2. Ejecutar las migraciones de la `001` a la `006`, en orden.
 3. Ejecutar los datos semilla de `seeds/`, en el orden indicado arriba.
-4. Ejecutar las consultas de `consultas/banco_consultas.sql`.
+4. Ejecutar las migraciones `007`, `008` y `009`.
+5. Ejecutar `consultas/diagnostico_integridad.sql`: no debe devolver filas.
+6. Ejecutar las migraciones `010` y `011`. Los seeds van antes, porque no cumplen lo que exige 010.
+7. Ejecutar las consultas de `consultas/`.
+
+`bash pruebas/ejecutar_pruebas.sh` hace todo esto sobre una base local y corre las pruebas.
 
 Cada archivo se ejecuta una sola vez. Si se ejecuta dos veces, los datos semilla fallan por
 claves repetidas y hay que recrear la base.
@@ -293,9 +320,16 @@ Cambios por documento:
 
 El detalle está en `docs/CorreccionesEntrega1.md`.
 
-### Entrega 3 (planeada)
+### Entrega 3
 
-Protección de las reglas pendientes mediante triggers y funciones.
+- Consultas con JOIN
+- Normalización actualizada
+- Reglas de integridad con llaves compuestas y disparadores
+- Procedimientos del negocio y bitácora de estados
+- Guion de transacciones y anomalías con dos usuarios
+- Declaración de uso de IA
+
+El detalle está en `docs/Entrega3.md`.
 
 ## Control de versiones
 

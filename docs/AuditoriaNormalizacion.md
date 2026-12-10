@@ -57,7 +57,10 @@ ser un atributo simple en las correcciones.
 ### direccion
 
 - Claves candidatas: `id_direccion`.
-- DF: `id_direccion → id_cliente, alias, direccion_texto, ciudad, referencia, es_principal`.
+- DF: `id_direccion → id_cliente, alias, direccion_texto, ciudad, barrio, referencia, es_principal`.
+- Desde 010, `es_principal` vale `true` o `null`, y `unique (id_cliente, es_principal)` deja un
+  solo `true` por cliente. Ese unique no es clave candidata: admite muchos `null` por cliente.
+  `unique (id_direccion, id_cliente)` contiene la clave, así que es superclave y no cambia nada.
 - DF que no se cumplen:
   - `direccion_texto ↛ ciudad`: cada municipio tiene su propia nomenclatura; "Calle 30 # 19-40"
     puede existir en Barranquilla y en Soledad.
@@ -136,11 +139,19 @@ ser un atributo simple en las correcciones.
 
 ### calificacion
 
-- Claves candidatas: `id_calificacion` e `id_pedido` (`calificacion_por_pedido_unica`).
-- DF: `id_calificacion →` todas las demás; `id_pedido →` todas las demás, incluidos
-  `id_cliente` e `id_restaurante`.
-- Verificación: los dos determinantes son claves candidatas. **BCNF.**
-- Observación: `id_cliente` e `id_restaurante` repiten datos de `pedido` (ver Datos derivados).
+- Claves candidatas: `id_calificacion`. Desde 007 un pedido tiene hasta dos calificaciones, una al
+  restaurante y otra al domiciliario, así que `id_pedido` dejó de ser clave.
+- DF:
+  - `id_calificacion → id_pedido, id_cliente, id_restaurante, id_domiciliario, puntuacion, comentario, fecha`.
+  - `id_pedido → id_cliente, id_restaurante`: son el cliente y el restaurante del pedido (RN12).
+- DF que no se cumplen: `id_pedido ↛ puntuacion`. Las dos calificaciones de un pedido pueden tener
+  puntuaciones distintas.
+- Verificación:
+  - 1FN y 2FN: se cumplen (clave de una sola columna).
+  - 3FN: **no se cumple.** `id_pedido` no es superclave e `id_cliente` e `id_restaurante` no son
+    atributos primos. Es una dependencia transitiva: `id_calificacion → id_pedido → id_cliente`.
+  - BCNF: tampoco.
+- Conclusión: excepción justificada, igual que `pedido`. Ver la sección Excepción: calificacion.
 
 
 ## Excepción: pedido
@@ -157,8 +168,24 @@ La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidi
 3. **Es la consulta más frecuente.** Los pedidos de un cliente son su pantalla principal;
    guardar `id_cliente` evita una reunión con `direccion` en todas esas consultas.
 4. **El riesgo que queda está controlado.** El único riesgo es insertar un pedido con la
-   dirección de otro cliente (anomalía de inserción). Los datos semilla lo cumplen y en la
-   Entrega 3 un trigger de validación lo impedirá (RN27).
+   dirección de otro cliente (anomalía de inserción). Desde la migración 010 lo impide la llave
+   foránea compuesta `pedido_direccion_del_cliente (id_direccion, id_cliente) → direccion`
+   (RN27): la pareja dirección-cliente del pedido debe existir en `direccion`.
+
+## Excepción: calificacion
+
+La DF `id_pedido → id_cliente, id_restaurante` hace que `calificacion` no esté en 3FN. La
+descomposición sin pérdida sería quitar las dos columnas y obtenerlas reuniendo con `pedido`. Se
+decidió mantenerlas:
+
+1. **Se consultan solas.** La aplicación lista las calificaciones de un restaurante y las de un
+   cliente; con las columnas no hace falta reunir con `pedido` en cada búsqueda.
+2. **La anomalía de actualización no ocurre.** El disparador `pedido_calificado_no_cambia` (010)
+   impide cambiar el cliente o el restaurante de un pedido que ya tiene calificaciones, así que el
+   valor intermedio no cambia.
+3. **La anomalía de inserción está controlada.** El disparador `calificacion_de_pedido_entregado`
+   (010) rechaza una calificación cuyo cliente o restaurante no sea el de su pedido. El
+   procedimiento `calificar_restaurante` (011) toma los dos valores del pedido.
 
    
 ## Datos derivados
@@ -170,8 +197,9 @@ La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidi
 - Por qué se guarda: es el valor cobrado al cliente; aparece en casi todas las consultas de
   ventas, y tenerlo guardado evita reunir con el detalle y el riesgo de totales inflados.
 - Riesgo: que no coincida con la suma del detalle.
-- Control: los datos semilla se verificaron; en la Entrega 3 se calculará con una función o
-  trigger.
+- Control: desde 010, los disparadores aplazados `pedido_con_total_correcto` y
+  `detalle_cuadra_total` rechazan al hacer commit un pedido cuyo total no sea la suma de su detalle
+  o que no tenga productos.
 
 ### restaurante.calificacion_promedio
 
@@ -179,7 +207,8 @@ La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidi
   Sazón Costeño: (5 + 4 + 5 + 5) / 4 = 4.75.
 - Por qué se guarda: se muestra en cada búsqueda de restaurantes y se usa para ordenarlos.
 - Riesgo: que no coincida con las calificaciones.
-- Control: los datos semilla se verificaron; en la Entrega 3 un trigger lo recalculará.
+- Control: desde 010, el disparador `calificacion_actualiza_promedio` lo recalcula con cada
+  calificación al restaurante que se inserta, cambia o borra.
 
 ### calificacion.id_cliente y calificacion.id_restaurante
 
@@ -188,7 +217,17 @@ La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidi
   calificación"); estas columnas son una copia para consultar las calificaciones de un cliente o
   de un restaurante sin pasar por `pedido`.
 - Riesgo: que no coincidan con los del pedido (violaría RN12).
-- Control: los datos semilla lo cumplen; en la Entrega 3 lo validará el trigger de la RN12.
+- Control: desde 010 lo validan los disparadores de la RN12 (ver Excepción: calificacion).
+
+### historial_estado_pedido (011)
+
+- Claves candidatas: `(id_pedido, numero)`.
+- DF: `id_pedido, numero → estado_anterior, estado_nuevo, fecha`.
+- DF que no se cumplen: `id_pedido ↛ estado_nuevo`, porque un pedido pasa por varios estados.
+- Verificación: **BCNF.**
+- Observación: `estado_anterior` repite el `estado_nuevo` de la fila anterior del mismo pedido.
+  No es una DF dentro de la fila, sino una copia entre filas. Se guarda para leer cada cambio sin
+  buscar la fila anterior. Solo la escribe el disparador `pedido_registra_estado`.
 
 ## Resumen
 
@@ -204,4 +243,5 @@ La DF `id_direccion → id_cliente` hace que `pedido` no esté en 3FN. Se decidi
 | producto | id_producto | id_producto → resto | BCNF | |
 | detalle_pedido | id_detalle_pedido | id_detalle_pedido → resto | BCNF | precio_unitario es hecho histórico |
 | pedido | id_pedido | id_pedido → resto; id_direccion → id_cliente | 2FN | Excepción justificada; total derivado |
-| calificacion | id_calificacion, id_pedido | id_calificacion → resto; id_pedido → resto | BCNF | ids repetidos de pedido |
+| calificacion | id_calificacion | id_calificacion → resto; id_pedido → id_cliente, id_restaurante | 2FN | Excepción justificada desde 007 |
+| historial_estado_pedido | (id_pedido, numero) | (id_pedido, numero) → resto | BCNF | Bitácora de 011 |
