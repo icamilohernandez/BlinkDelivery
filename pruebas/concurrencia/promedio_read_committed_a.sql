@@ -3,7 +3,7 @@
 
 -- C3A acepta calificar el pedido 310 con 5
 begin isolation level read committed;
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (310, 310, 3, 5, null, 5, null, now());
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (310, 310, 'restaurante', 5, null, now());
 select pg_sleep(10);
 commit;

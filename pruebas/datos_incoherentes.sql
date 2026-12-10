@@ -3,7 +3,7 @@
 
 update pedido set id_direccion = 3 where id_pedido = 5;
 update detalle_pedido set id_producto = 7 where id_detalle_pedido = 1;
-update calificacion set id_cliente = 2 where id_calificacion = 6;
+update pedido set estado = 'en camino' where id_pedido = 6;
 insert into persona (id_persona, nombre, apellido, telefono) values (930, 'Sin', 'Rol', null);
 update persona set telefono = null where id_persona = 13;
 update direccion set es_principal = true where id_direccion = 2;

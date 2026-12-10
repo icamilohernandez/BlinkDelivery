@@ -4,6 +4,6 @@
 -- C4B rechaza 40001 calificar el pedido 311 mientras A no confirma
 begin isolation level serializable;
 select pg_sleep(1);
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (311, 311, 3, 5, null, 5, null, now());
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (311, 311, 'restaurante', 5, null, now());
 commit;

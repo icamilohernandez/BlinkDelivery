@@ -8,29 +8,29 @@
 -- pruebas/ejecutar_pruebas.sh las corre todas con psql y compara lo esperado con lo obtenido.
 
 
--- RN27: dirección del mismo cliente
+-- RN27: el pedido va a una dirección de su mismo cliente
 
--- T01 acepta pedido con una dirección del mismo cliente
+-- T01 acepta pedido en una dirección del cliente 1
 begin;
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (100, 1, 1, null, 2, 'recibido', now(), 6000, null);
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
+fecha_pedido, total, notas) values (100, 1, null, 2, 'recibido', now(), 6000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (100, 100, 3, 1, 6000);
 commit;
 
--- T02 rechaza pedido_direccion_del_cliente pedido con la dirección de otro cliente
-begin;
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (101, 1, 1, null, 3, 'recibido', now(), 6000, null);
-rollback;
+-- T02 acepta el cliente del pedido sale de su dirección
+select comprobar(d.id_cliente = 1, 'el pedido 100 es del cliente 1')
+  from pedido pe
+  join direccion d on d.id_direccion = pe.id_direccion
+ where pe.id_pedido = 100;
 
--- T03 rechaza pedido_direccion_del_cliente pasar a otro cliente una dirección con pedidos
+-- T03 rechaza RN27 pasar a otro cliente una dirección con pedidos
 update direccion set id_cliente = 2 where id_direccion = 2;
 
--- T04 rechaza pedido_direccion_del_cliente cambiar el pedido a una dirección ajena
-update pedido set id_direccion = 3 where id_pedido = 5;
+-- T04 rechaza RN27 cambiar el pedido a una dirección de otro cliente
+update pedido set id_direccion = 3 where id_pedido = 100;
 
--- T05 rechaza pedido_direccion_del_cliente borrar una dirección usada por pedidos
+-- T05 rechaza pedido_con_direccion borrar una dirección usada por pedidos
 delete from direccion where id_direccion = 1;
 
 -- T06 acepta registrar y borrar una dirección sin pedidos
@@ -64,36 +64,45 @@ update detalle_pedido set id_producto = 1 where id_detalle_pedido = 42;
 -- RN12: calificaciones
 
 -- T12 acepta calificar al restaurante de un pedido entregado
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (100, 15, 1, 2, null, 3, null, now());
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (100, 15, 'restaurante', 3, null, now());
 
 -- T13 acepta calificar al domiciliario que entregó el mismo pedido
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (101, 15, 1, 2, 13, 5, null, now());
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (101, 15, 'domiciliario', 5, null, now());
 
--- T14 rechaza calificacion_restaurante_unica segunda calificación al restaurante del pedido
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (102, 15, 1, 2, null, 4, null, now());
+-- T14 rechaza calificacion_por_tipo_unica segunda calificación al restaurante del pedido
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (102, 15, 'restaurante', 4, null, now());
 
--- T15 rechaza calificacion_domiciliario_unica segunda calificación al domiciliario del pedido
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (103, 15, 1, 2, 13, 4, null, now());
+-- T15 rechaza calificacion_por_tipo_unica segunda calificación al domiciliario del pedido
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (103, 15, 'domiciliario', 4, null, now());
 
--- T16 rechaza RN12 calificar a un domiciliario que no entregó
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (104, 16, 16, 1, 14, 4, null, now());
+-- T16 rechaza RN12 calificar al domiciliario de un pedido que no tuvo domiciliario
+begin;
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
+fecha_pedido, total, notas) values (105, 1, null, 2, 'entregado', now(), 6000, 'Recogido en el local');
+insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
+values (105, 105, 3, 1, 6000);
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (104, 105, 'domiciliario', 4, null, now());
+rollback;
 
 -- T17 rechaza RN12 calificar un pedido no entregado
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (105, 20, 12, 4, null, 4, null, now());
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (105, 20, 'restaurante', 4, null, now());
 
--- T18 rechaza RN12 calificar el pedido de otro cliente
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (106, 16, 1, 1, null, 4, null, now());
+-- T18 rechaza tipo_calificacion_valido calificación de un tipo que no existe
+insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+values (106, 16, 'producto', 4, null, now());
 
--- T19 rechaza RN12 calificar a un restaurante distinto al del pedido
-insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, id_domiciliario,
-puntuacion, comentario, fecha) values (107, 16, 16, 2, null, 4, null, now());
+-- T19 acepta la calificación es del cliente y del restaurante de su pedido
+select comprobar(d.id_cliente = 1 and pe.id_restaurante = 2, 'calificación 100 del cliente 1 al restaurante 2')
+  from calificacion c
+  join pedido pe on pe.id_pedido = c.id_pedido
+  join direccion d on d.id_direccion = pe.id_direccion
+ where c.id_calificacion = 100;
 
 -- T20 rechaza RN12 sacar de entregado un pedido calificado
 update pedido set estado = 'cancelado' where id_pedido = 15;
@@ -101,8 +110,8 @@ update pedido set estado = 'cancelado' where id_pedido = 15;
 -- T21 rechaza RN12 cambiar el domiciliario de un pedido calificado
 update pedido set id_domiciliario = 14 where id_pedido = 15;
 
--- T22 rechaza RN12 cambiar el cliente de una calificación
-update calificacion set id_cliente = 2 where id_calificacion = 100;
+-- T22 rechaza RN12 cambiar la dirección de un pedido calificado
+update pedido set id_direccion = 2 where id_pedido = 15;
 
 -- T23 acepta cambiar el estado de un pedido sin calificar
 begin;
@@ -132,7 +141,7 @@ rollback;
 
 -- T27 acepta un restaurante sin calificaciones queda sin promedio
 begin;
-delete from calificacion where id_restaurante = 5;
+delete from calificacion where id_calificacion = 3 or id_calificacion = 7;
 select comprobar(calificacion_promedio is null, 'promedio del restaurante 5 sin calificaciones')
   from restaurante where id_restaurante = 5;
 rollback;
@@ -141,13 +150,13 @@ rollback;
 -- Total del pedido y al menos un producto (se revisan al hacer commit)
 
 -- T28 rechaza productos pedido sin productos
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (102, 1, 1, null, 2, 'recibido', now(), 0, null);
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
+fecha_pedido, total, notas) values (102, 1, null, 2, 'recibido', now(), 0, null);
 
 -- T29 rechaza total pedido cuyo total no es la suma del detalle
 begin;
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (103, 1, 1, null, 2, 'recibido', now(), 9999, null);
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
+fecha_pedido, total, notas) values (103, 1, null, 2, 'recibido', now(), 9999, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (103, 103, 3, 1, 6000);
 commit;
@@ -279,8 +288,8 @@ call cancelar_pedido(1);
 
 -- T55 acepta calificar_restaurante toma cliente y restaurante del pedido
 call calificar_restaurante(110, 12, 5, 'Llegó rápido');
-select comprobar(id_cliente = 4 and id_restaurante = 4, 'calificación del pedido 12')
-  from calificacion where id_pedido = 12 and id_domiciliario is null;
+select comprobar(count(id_calificacion) = 1, 'calificación 110 al restaurante del pedido 12')
+  from calificacion where id_calificacion = 110 and id_pedido = 12 and tipo = 'restaurante';
 select comprobar(calificacion_promedio = 4.67, 'promedio del restaurante 4')
   from restaurante where id_restaurante = 4;
 
@@ -295,8 +304,8 @@ call calificar_restaurante(113, 16, 7, null);
 
 -- T59 acepta la bitácora registra los pedidos nuevos
 begin;
-insert into pedido (id_pedido, id_cliente, id_restaurante, id_domiciliario, id_direccion, estado,
-fecha_pedido, total, notas) values (104, 1, 1, null, 2, 'recibido', now(), 6000, null);
+insert into pedido (id_pedido, id_restaurante, id_domiciliario, id_direccion, estado,
+fecha_pedido, total, notas) values (104, 1, null, 2, 'recibido', now(), 6000, null);
 insert into detalle_pedido (id_detalle_pedido, id_pedido, id_producto, cantidad, precio_unitario)
 values (104, 104, 3, 1, 6000);
 select comprobar(count(numero) = 1, 'bitácora del pedido 104')
