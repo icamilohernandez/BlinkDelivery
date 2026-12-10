@@ -221,8 +221,11 @@ Sobre una base con 001 a 011 y los seeds:
 6. **Anomalía con dos usuarios:** correr antes `pruebas/comprobar.sql`. Abrir dos ventanas de
    consulta en pgAdmin, correr `pruebas/concurrencia/rn09_read_committed_a.sql` en una y, antes de
    10 segundos, `_b.sql` en la otra. `rn09_read_committed_despues.sql` muestra la línea incoherente
-   y la deshace. Luego repetir con `rn09_serializable_a.sql` y `_b.sql`, mostrar el 40001 y correr
-   `rn09_serializable_despues.sql`.
+   y la deshace. Luego repetir con `rn09_serializable_a.sql` y `_b.sql` y mostrar el 40001: en un
+   servidor en español, A recibe "no se pudo serializar el acceso debido a dependencias read/write
+   entre transacciones". Correr `rn09_serializable_despues.sql`: su segunda consulta falla a
+   propósito por RN09 (la repetición de A); después, seleccionar la última (`delete` del pedido 300)
+   y presionar F5 para limpiar.
    - Anomalía: con `read committed`, el disparador de una sesión no ve lo que la otra aún no
      confirma, y las dos confirman un pedido con un producto de otro restaurante (regla saltada).
      Con el promedio pasa lo mismo: se pierde una calificación (actualización perdida).
