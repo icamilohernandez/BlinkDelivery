@@ -16,7 +16,7 @@ alter table direccion
     add constraint direccion_con_su_cliente unique (id_direccion, id_cliente);
 
 alter table pedido
-    drop constraint pedido_id_direccion_fkey;
+    drop constraint pedido_con_direccion;
 
 alter table pedido
     add constraint pedido_direccion_del_cliente

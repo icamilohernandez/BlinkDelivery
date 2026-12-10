@@ -1,32 +1,33 @@
-CREATE TABLE restaurante (
-    id_restaurante INTEGER PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL,
-    descripcion VARCHAR(200),
-    telefono VARCHAR(20),
-    direccion_texto VARCHAR(200) NOT NULL,
-    ciudad VARCHAR(60) NOT NULL,
-    estado VARCHAR(20) NOT NULL DEFAULT 'cerrado'
-        CONSTRAINT estado_restaurante_valido
-        CHECK (estado = 'abierto' OR estado = 'cerrado'),
-    calificacion_promedio NUMERIC(3,2)
-        CONSTRAINT promedio_en_escala
-        CHECK (
-            calificacion_promedio >= 1
-            AND calificacion_promedio <= 5
-        ),
-    fecha_registro DATE NOT NULL
+create table restaurante (
+    id_restaurante integer
+        constraint restaurante_pk primary key,
+    nombre varchar(100) not null,
+    descripcion varchar(200),
+    telefono varchar(20),
+    direccion_texto varchar(200) not null,
+    ciudad varchar(60) not null,
+    estado varchar(20) not null default 'cerrado'
+        constraint estado_restaurante_valido
+        check (estado = 'abierto' or estado = 'cerrado'),
+    calificacion_promedio numeric(3,2)
+        constraint promedio_en_escala
+        check (calificacion_promedio >= 1 and calificacion_promedio <= 5),
+    fecha_registro date not null
 );
 
-CREATE TABLE categoria (
-    id_categoria INTEGER PRIMARY KEY,
-    nombre VARCHAR(50) NOT NULL
-        CONSTRAINT nombre_categoria_unico UNIQUE
+create table categoria (
+    id_categoria integer
+        constraint categoria_pk primary key,
+    nombre varchar(50) not null
+        constraint nombre_categoria_unico unique
 );
 
-CREATE TABLE restaurante_categoria (
-    id_restaurante INTEGER NOT NULL
-        REFERENCES restaurante (id_restaurante) ON DELETE CASCADE,
-    id_categoria INTEGER NOT NULL
-        REFERENCES categoria (id_categoria) ON DELETE RESTRICT,
-    PRIMARY KEY (id_restaurante, id_categoria)
+create table restaurante_categoria (
+    id_restaurante integer not null
+        constraint categoria_de_un_restaurante
+        references restaurante (id_restaurante) on delete cascade,
+    id_categoria integer not null
+        constraint restaurante_de_una_categoria
+        references categoria (id_categoria) on delete restrict,
+    constraint restaurante_categoria_pk primary key (id_restaurante, id_categoria)
 );

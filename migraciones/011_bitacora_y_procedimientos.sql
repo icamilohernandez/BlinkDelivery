@@ -5,13 +5,18 @@ begin;
 
 create table historial_estado_pedido (
     id_pedido integer not null
-        references pedido (id_pedido) on delete cascade,
+        constraint historial_de_un_pedido references pedido (id_pedido) on delete cascade,
     numero integer not null,
     estado_anterior varchar(30),
     estado_nuevo varchar(30) not null,
     fecha timestamptz not null default now(),
-    primary key (id_pedido, numero)
+    constraint historial_estado_pedido_pk primary key (id_pedido, numero)
 );
+
+-- Los pedidos que ya existen entran a la bitácora con su estado actual y su fecha.
+insert into historial_estado_pedido (id_pedido, numero, estado_anterior, estado_nuevo, fecha)
+select id_pedido, 1, null, estado, fecha_pedido
+  from pedido;
 
 -- Cada pedido nuevo y cada cambio de estado deja una fila. numero cuenta los cambios del pedido;
 -- si dos sesiones cambian el mismo pedido a la vez, la segunda choca con la llave primaria.
@@ -109,8 +114,8 @@ $$ language plpgsql;
 
 -- Registra la calificación del cliente al restaurante de un pedido entregado.
 -- El cliente y el restaurante se toman del pedido; el promedio lo recalcula el disparador.
-create procedure calificar_restaurante(p_id_pedido integer, p_puntuacion integer,
-                                       p_comentario varchar(200)) as $$
+create procedure calificar_restaurante(p_id_calificacion integer, p_id_pedido integer,
+                                       p_puntuacion integer, p_comentario varchar(200)) as $$
 declare
     v_cliente integer;
     v_restaurante integer;
@@ -134,8 +139,10 @@ begin
         raise exception 'La puntuación % no está entre 1 y 5', p_puntuacion;
     end if;
 
-    insert into calificacion (id_pedido, id_cliente, id_restaurante, puntuacion, comentario, fecha)
-    values (p_id_pedido, v_cliente, v_restaurante, p_puntuacion, p_comentario, now());
+    insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, puntuacion,
+                              comentario, fecha)
+    values (p_id_calificacion, p_id_pedido, v_cliente, v_restaurante, p_puntuacion, p_comentario,
+            current_date);
 end;
 $$ language plpgsql;
 

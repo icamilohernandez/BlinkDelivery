@@ -1,35 +1,30 @@
-CREATE TABLE persona (
-	id_persona INTEGER PRIMARY KEY,
-	nombre VARCHAR(60) NOT NULL,
-	apellido VARCHAR(60) NOT NULL,
-	telefono VARCHAR(20)
+create table persona (
+    id_persona integer
+        constraint persona_pk primary key,
+    nombre varchar(60) not null,
+    apellido varchar(60) not null,
+    telefono varchar(20)
 );
 
-CREATE TABLE cliente(
-	id_cliente INTEGER PRIMARY KEY
-		REFERENCES persona (id_persona) ON DELETE RESTRICT,
-	correo VARCHAR(120) NOT NULL
-		CONSTRAINT correo_cliente_unico UNIQUE,
-	contrasena_hash VARCHAR(255) NOT NULL,
-	fecha_registro DATE NOT NULL
+create table cliente (
+    id_cliente integer
+        constraint cliente_pk primary key
+        constraint cliente_es_persona references persona (id_persona) on delete restrict,
+    correo varchar(120) not null
+        constraint correo_cliente_unico unique,
+    contrasena_hash varchar(255) not null,
+    fecha_registro date not null
 );
 
-CREATE TABLE domiciliario(
-	id_domiciliario INTEGER PRIMARY KEY
-		REFERENCES persona(id_persona) ON DELETE RESTRICT,
-	vehiculo VARCHAR(20) NOT NULL
-		CONSTRAINT vehiculo_valido
-		CHECK(
-			vehiculo = 'moto'
-			OR vehiculo = 'bicicleta'
-			OR vehiculo = 'carro'
-		),
-	estado VARCHAR(20) NOT NULL DEFAULT 'disponible'
-		CONSTRAINT estado_domiciliario_valido
-		CHECK(
-			estado = 'disponible'
-			OR estado = 'en entrega'
-			OR estado = 'inactivo'
-		),
-	fecha_registro DATE NOT NULL
+create table domiciliario (
+    id_domiciliario integer
+        constraint domiciliario_pk primary key
+        constraint domiciliario_es_persona references persona (id_persona) on delete restrict,
+    vehiculo varchar(20) not null
+        constraint vehiculo_valido
+        check (vehiculo = 'moto' or vehiculo = 'bicicleta' or vehiculo = 'carro'),
+    estado varchar(20) not null default 'disponible'
+        constraint estado_domiciliario_valido
+        check (estado = 'disponible' or estado = 'en entrega' or estado = 'inactivo'),
+    fecha_registro date not null
 );

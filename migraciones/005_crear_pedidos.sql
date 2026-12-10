@@ -1,39 +1,42 @@
-CREATE TABLE pedido (
-    id_pedido INTEGER PRIMARY KEY,
-    id_cliente INTEGER NOT NULL
-        REFERENCES cliente (id_cliente) ON DELETE RESTRICT,
-    id_restaurante INTEGER NOT NULL
-        REFERENCES restaurante (id_restaurante) ON DELETE RESTRICT,
-    id_domiciliario INTEGER
-        REFERENCES domiciliario (id_domiciliario) ON DELETE RESTRICT,
-    id_direccion INTEGER NOT NULL
-        REFERENCES direccion (id_direccion) ON DELETE RESTRICT,
-    estado VARCHAR(30) NOT NULL DEFAULT 'recibido'
-        CONSTRAINT estado_pedido_valido
-        CHECK (
+create table pedido (
+    id_pedido integer
+        constraint pedido_pk primary key,
+    id_cliente integer not null
+        constraint pedido_de_un_cliente references cliente (id_cliente) on delete restrict,
+    id_restaurante integer not null
+        constraint pedido_a_un_restaurante
+        references restaurante (id_restaurante) on delete restrict,
+    id_domiciliario integer
+        constraint pedido_con_un_domiciliario
+        references domiciliario (id_domiciliario) on delete restrict,
+    id_direccion integer not null
+        constraint pedido_con_direccion references direccion (id_direccion) on delete restrict,
+    estado varchar(30) not null default 'recibido'
+        constraint estado_pedido_valido
+        check (
             estado = 'recibido'
-            OR estado = 'aceptado'
-            OR estado = 'en preparación'
-            OR estado = 'asignado'
-            OR estado = 'en camino'
-            OR estado = 'entregado'
-            OR estado = 'cancelado'
+            or estado = 'aceptado'
+            or estado = 'en preparación'
+            or estado = 'asignado'
+            or estado = 'en camino'
+            or estado = 'entregado'
+            or estado = 'cancelado'
         ),
-    fecha_pedido DATE NOT NULL,
-    total NUMERIC(10,2) NOT NULL
-        CONSTRAINT total_no_negativo CHECK (total >= 0),
-    notas VARCHAR(200)
+    fecha_pedido date not null,
+    total numeric(10,2) not null
+        constraint total_no_negativo check (total >= 0),
+    notas varchar(200)
 );
 
-CREATE TABLE detalle_pedido (
-    id_detalle_pedido INTEGER PRIMARY KEY,
-    id_pedido INTEGER NOT NULL
-        REFERENCES pedido (id_pedido) ON DELETE CASCADE,
-    id_producto INTEGER NOT NULL
-        REFERENCES producto (id_producto) ON DELETE RESTRICT,
-    cantidad INTEGER NOT NULL
-        CONSTRAINT cantidad_positiva CHECK (cantidad > 0),
-    precio_unitario NUMERIC(10,2) NOT NULL
-        CONSTRAINT precio_unitario_positivo
-        CHECK (precio_unitario > 0)
+create table detalle_pedido (
+    id_detalle_pedido integer
+        constraint detalle_pedido_pk primary key,
+    id_pedido integer not null
+        constraint detalle_de_un_pedido references pedido (id_pedido) on delete cascade,
+    id_producto integer not null
+        constraint detalle_con_producto references producto (id_producto) on delete restrict,
+    cantidad integer not null
+        constraint cantidad_positiva check (cantidad > 0),
+    precio_unitario numeric(10,2) not null
+        constraint precio_unitario_positivo check (precio_unitario > 0)
 );
