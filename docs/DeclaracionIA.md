@@ -21,6 +21,9 @@ Claude Code (Anthropic), un asistente de programación que trabaja sobre el repo
 - Dejar en el repositorio solo lo de la base de datos: se quitaron la aplicación Java, la interfaz
   web y su configuración.
 - Adaptar los guiones para que corran en pgAdmin, sin comandos de psql.
+- Revisar el esquema contra la rúbrica del corte 2: dar nombre propio a todas las restricciones,
+  dejar las fechas en `date`, quitar de 007 a 009 lo que no se vio en clase (índices parciales,
+  identidad, conversiones de tipo) y agregar las pruebas del servidor rechazando datos.
 - Redactar la documentación de la entrega y actualizar la auditoría de normalización.
 
 ## Restricciones que se le dieron
@@ -45,7 +48,7 @@ orden de las migraciones. El script [ejecutar_pruebas.sh](../pruebas/ejecutar_pr
 1. Carga las migraciones 001 a 009 y los datos semilla. Corre el diagnóstico, que no devuelve
    filas.
 2. Aplica 010 y 011.
-3. Ejecuta 59 pruebas con SQL directo (T01-T59). Cada una declara si espera que la base acepte o
+3. Ejecuta 11 pruebas de las restricciones de 001-009 rechazando datos (R01-R11) y 59 pruebas con SQL directo (T01-T59). Cada una declara si espera que la base acepte o
    rechace, y el script compara con el error real.
 4. Ejecuta cinco casos con dos sesiones en paralelo (C1-C5). Muestran la anomalía con
    `read committed` y el error 40001 con `serializable`.
@@ -53,7 +56,7 @@ orden de las migraciones. El script [ejecutar_pruebas.sh](../pruebas/ejecutar_pr
 6. Carga datos incoherentes en otra base. Comprueba que el diagnóstico los encuentra y que 010 se
    detiene sin dejar cambios.
 
-Resultado: 83 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
+Resultado: 94 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
 lo hace pgAdmin, y solo dio los errores que las pruebas esperan. Los resultados de las consultas con JOIN se compararon con las filas
 esperadas que anota cada consulta.
 

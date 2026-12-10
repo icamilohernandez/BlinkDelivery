@@ -65,7 +65,7 @@ docs/
 migraciones/
 ├── 001_crear_personas_y_roles.sql
 ├── ...
-├── 009_barrio_y_fechas_con_hora.sql
+├── 009_barrio_de_la_direccion.sql
 ├── 010_reglas_de_integridad.sql
 └── 011_bitacora_y_procedimientos.sql
 seeds/
@@ -82,6 +82,7 @@ consultas/
 └── transacciones.sql
 pruebas/
 ├── comprobar.sql
+├── rechazos_restricciones.sql
 ├── pruebas_reglas.sql
 ├── transacciones_resultado.sql
 ├── datos_incoherentes.sql
@@ -162,14 +163,18 @@ Las migraciones protegen los datos con:
 
 - Claves primarias y claves foráneas en todas las relaciones.
 - `not null` en los datos obligatorios y `unique` donde no se admiten repetidos, como el correo
-  del cliente o una sola calificación por pedido.
-- `check` con nombre para estados, puntuaciones, cantidades y valores no negativos.
+  del cliente o una calificación al domiciliario por pedido.
+- `check` para estados, puntuaciones, cantidades y valores no negativos.
+- Todas las restricciones tienen nombre propio (`cliente_es_persona`, `vehiculo_valido`...), así el
+  mensaje del servidor dice qué regla se incumplió. La lista está en `docs/EsquemaRelacional.md`.
 - `default` para valores iniciales, como el estado `recibido` del pedido.
 - Política de borrado:
   - **Restringir** cuando el registro forma parte del historial (pedidos, entregas,
     calificaciones, ventas) o cuando quitar un rol debe ser una acción explícita.
   - **Cascada** solo para lo que no existe sin su padre: dirección, línea de pedido,
-    calificación, producto y `restaurante_categoria`.
+    calificación, producto, `restaurante_categoria` y la bitácora de estados.
+  - **Poner en nulo** la categoría de un producto cuando se borra la categoría (008): el producto
+    sigue en el menú.
 
 ### Reglas de integridad
 
@@ -216,9 +221,9 @@ La carpeta `migraciones/` contiene el esquema de la base de datos en scripts num
 | `004_crear_productos.sql` | Tabla `producto` |
 | `005_crear_pedidos.sql` | Tablas `pedido` y `detalle_pedido` |
 | `006_crear_calificaciones.sql` | Tabla `calificacion` |
-| `007_calificacion_por_tipo_y_horarios.sql` | Calificación al restaurante y al domiciliario; horarios del restaurante |
-| `008_identidad_y_categoria_producto.sql` | Ids generados y categoría del producto |
-| `009_barrio_y_fechas_con_hora.sql` | Barrio de la dirección; fechas con hora |
+| `007_calificacion_por_tipo.sql` | Calificación al restaurante y al domiciliario del mismo pedido |
+| `008_categoria_del_producto.sql` | Categoría opcional del producto |
+| `009_barrio_de_la_direccion.sql` | Barrio opcional de la dirección |
 | `010_reglas_de_integridad.sql` | Reglas de negocio entre tablas: llaves compuestas y disparadores |
 | `011_bitacora_y_procedimientos.sql` | Bitácora de estados del pedido y procedimientos del negocio |
 
@@ -236,6 +241,17 @@ migraciones y en este orden:
 4. `Datos_productos.sql`: productos de cada restaurante.
 5. `Datos_pedidos.sql`: pedidos y su detalle.
 6. `Datos_calificaciones.sql`: calificaciones de los pedidos.
+
+Todas las tablas tienen cinco filas o más, y los datos incluyen los tres casos:
+
+- **Se relaciona con varias:** Sazón Costeño (restaurante 1) tiene seis productos; La Brasa del
+  Prado está en dos categorías; varios clientes tienen más de un pedido.
+- **No se relaciona con ninguna:** la categoría Vegetariana no tiene restaurantes; Wok Express no
+  tiene pedidos ni calificaciones; el domiciliario Ricardo Molina no ha entregado pedidos; los
+  clientes 10 y 11 no han hecho pedidos.
+- **El servidor rechaza un dato:** `pruebas/rechazos_restricciones.sql` muestra un rechazo por cada
+  tipo de restricción (`check`, `unique`, llave primaria, `not null` y llave foránea con
+  `restrict`), y un borrado en cascada.
 
 ### Banco de consultas
 
@@ -282,7 +298,7 @@ detalle está en `docs/Indices.md`.
 7. Ejecutar las consultas de `consultas/`.
 
 `bash pruebas/ejecutar_pruebas.sh` hace todo esto sobre una base local con psql y corre las
-pruebas. Resultado: 83 OK y 0 FALLO.
+pruebas. Resultado: 94 OK y 0 FALLO.
 
 ### En pgAdmin
 
@@ -290,7 +306,8 @@ pruebas. Resultado: 83 OK y 0 FALLO.
   abren en el Query Tool y se corren completos con F5.
 - pgAdmin solo muestra el resultado de la última consulta. En `banco_consultas.sql`,
   `consultas_join.sql` y `diagnostico_integridad.sql` se selecciona una consulta y se presiona F5.
-- Para las pruebas, primero se corre `pruebas/comprobar.sql`. En `pruebas_reglas.sql` se corre una
+- Para las pruebas, primero se corre `pruebas/comprobar.sql`. En `rechazos_restricciones.sql` y
+  `pruebas_reglas.sql` se corre una
   prueba a la vez, seleccionándola desde su comentario: pgAdmin se detiene en el primer error, y
   varias pruebas esperan uno.
 - Pruebas de dos sesiones: se corre `preparar.sql`; luego el archivo `_a` en una pestaña y, antes

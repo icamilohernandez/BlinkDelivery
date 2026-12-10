@@ -52,14 +52,15 @@ call cancelar_pedido(1);
 -- ERROR:  El pedido 1 está en estado "entregado" y ya no se puede cancelar
 ```
 
-### calificar_restaurante(p_id_pedido, p_puntuacion, p_comentario)
+### calificar_restaurante(p_id_calificacion, p_id_pedido, p_puntuacion, p_comentario)
 
 Registra la calificación del cliente al restaurante de un pedido entregado. El cliente y el
-restaurante salen del pedido, así que no pueden quedar distintos. El promedio lo recalcula el
+restaurante salen del pedido, así que no pueden quedar distintos. El id de la calificación se
+pasa explícito, como en el resto del esquema. El promedio lo recalcula el
 disparador `calificacion_actualiza_promedio`.
 
 ```sql
-call calificar_restaurante(12, 5, 'Llegó rápido');
+call calificar_restaurante(110, 12, 5, 'Llegó rápido');
 ```
 
 Falla si:
@@ -70,7 +71,7 @@ Falla si:
 - la puntuación no está entre 1 y 5.
 
 ```sql
-call calificar_restaurante(12, 4, null);
+call calificar_restaurante(111, 12, 4, null);
 -- ERROR:  El restaurante del pedido 12 ya fue calificado
 ```
 
@@ -114,6 +115,9 @@ La bitácora solo escribe cuando cambia el estado. Como en clase no se vio `upda
 `when (...)`, la función compara `new.estado <> old.estado`. `numero` cuenta los cambios de cada
 pedido. Si dos sesiones cambian el mismo pedido a la vez, la segunda choca con la llave primaria
 `(id_pedido, numero)` en lugar de duplicar el número.
+
+Al crear la bitácora, 011 registra los pedidos que ya existen con su estado actual y su fecha
+(`numero` 1, sin estado anterior). Así ningún pedido queda sin historia.
 
 ### Por qué algunos se aplazan hasta el commit
 
@@ -181,6 +185,11 @@ problema: PostgreSQL hace esperar a la segunda sesión y luego la rechaza.
 
 Sobre una base con 001 a 011 y los seeds:
 
+0. **Restricciones rechazando datos** (de [rechazos_restricciones.sql](../pruebas/rechazos_restricciones.sql)):
+   - `update calificacion set puntuacion = 6 where id_calificacion = 1;` falla por el check
+     `puntuacion_en_escala`.
+   - `delete from categoria where id_categoria = 1;` falla por la llave foránea
+     `restaurante_de_una_categoria`, que es `on delete restrict`: no se borra una categoría en uso.
 1. **Procedimiento que falla:** `call asignar_domiciliario(21, 13);`. El pedido 21 está aceptado.
 2. **Procedimiento que funciona:** `call asignar_domiciliario(22, 13);`. Luego se consulta la
    bitácora:

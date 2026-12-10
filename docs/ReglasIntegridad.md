@@ -26,7 +26,7 @@ tabla de 3FN. Ver [AuditoriaNormalizacion.md](AuditoriaNormalizacion.md).
 | RN27: el pedido va a una dirección de su mismo cliente | Llave foránea compuesta `pedido_direccion_del_cliente (id_direccion, id_cliente) → direccion`. Reemplaza a la llave simple. | Inmediata | T01-T06 |
 | Una sola dirección principal por cliente | `es_principal` vale `true` o `null` (`principal_solo_verdadero`), y `direccion_principal_unica (id_cliente, es_principal)` admite muchos `null` y un solo `true` | Inmediata | T43-T46, C5 |
 | RN09: un pedido solo tiene productos de su restaurante | `detalle_del_restaurante` (antes de insertar o cambiar una línea). `producto_vendido_no_cambia_restaurante` y `pedido_conserva_su_restaurante` cubren el otro lado: mover un producto vendido o cambiar el restaurante de un pedido. | Inmediata | T07-T11, C1, C2 |
-| RN12: solo se califica un pedido entregado, por su cliente, a su restaurante y al domiciliario que entregó | `calificacion_de_pedido_entregado` (antes de insertar o cambiar). `pedido_calificado_no_cambia` impide cambiar el estado, el cliente, el restaurante o el domiciliario de un pedido ya calificado. Los duplicados por tipo los impiden los índices de 007. | Inmediata | T12-T23 |
+| RN12: solo se califica un pedido entregado, por su cliente, a su restaurante y al domiciliario que entregó | `calificacion_de_pedido_entregado` (antes de insertar o cambiar). `pedido_calificado_no_cambia` impide cambiar el estado, el cliente, el restaurante o el domiciliario de un pedido ya calificado. Los duplicados por tipo los impiden `calificacion_domiciliario_unica` y el disparador `calificacion_restaurante_unica` de 007. | Inmediata | T12-T23 |
 | RN25: toda persona es cliente, domiciliario o ambos | Disparadores de restricción `persona_con_rol`, `cliente_deja_persona_con_rol` y `domiciliario_deja_persona_con_rol`, que llaman a `comprobar_persona_con_rol` | Al hacer commit, porque la persona se inserta antes que su rol | T35-T39 |
 | RN26: el domiciliario tiene teléfono | `domiciliario_con_telefono` y `persona_domiciliario_con_telefono`. Un teléfono en blanco cuenta como vacío (`btrim`). | Inmediata | T40-T42 |
 | Todo pedido tiene al menos un producto | Disparadores de restricción `pedido_con_total_correcto` y `detalle_cuadra_total`, que llaman a `comprobar_total_del_pedido` | Al hacer commit, porque el pedido se inserta antes que su detalle | T28, T33 |
@@ -113,7 +113,8 @@ otra, así que el disparador aplazado encontraría pedidos sin productos.
 En Supabase (PostgreSQL 17) no hubo acceso al esquema desplegado. Antes de aplicar hay que comprobar:
 
 1. Que 007, 008 y 009 estén aplicadas.
-2. Que la llave de pedido a dirección se llame `pedido_id_direccion_fkey`; si no, ajustar el
+2. Que la llave de pedido a dirección se llame `pedido_con_direccion` (en una base creada con las
+   versiones anteriores de 005 se llama `pedido_id_direccion_fkey`); si no, ajustar el
    `drop constraint` de 010.
 3. Que ninguna dirección tenga `false` en `es_principal`, porque 010 lo rechaza: pasarlo a `null`.
 4. Correr el diagnóstico y corregir lo que devuelva.
@@ -121,11 +122,12 @@ En Supabase (PostgreSQL 17) no hubo acceso al esquema desplegado. Antes de aplic
 ## Pruebas
 
 Ejecutadas en PostgreSQL 18 local con `bash pruebas/ejecutar_pruebas.sh`, que reconstruye la base desde
-cero. Resultado: 83 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
+cero. Resultado: 94 OK y 0 FALLO. Además, cada archivo se envió completo como una sola consulta, como
 lo hace pgAdmin, y solo dio los errores que las pruebas esperan.
 
 | Grupo | Archivo | Resultado |
 |---|---|---|
+| Restricciones de 001-009 rechazando datos | [rechazos_restricciones.sql](../pruebas/rechazos_restricciones.sql), R01-R11 | 11 OK |
 | SQL directo, aceptados y rechazados | [pruebas_reglas.sql](../pruebas/pruebas_reglas.sql), T01-T59 | 59 OK |
 | Dos sesiones en paralelo | [concurrencia/](../pruebas/concurrencia), C1-C5 | 19 OK |
 | Guion de transacciones | [transacciones.sql](../consultas/transacciones.sql) y [transacciones_resultado.sql](../pruebas/transacciones_resultado.sql), T60-T62 | 4 OK |

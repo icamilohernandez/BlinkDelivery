@@ -14,7 +14,10 @@ erDiagram
     domiciliario |o--o{ pedido : "entrega"
     pedido ||--|{ detalle_pedido : "contiene"
     producto ||--o{ detalle_pedido : "aparece en"
-    pedido ||--o| calificacion : "habilita"
+    pedido ||--o{ calificacion : "habilita"
+    domiciliario |o--o{ calificacion : "recibe"
+    categoria |o--o{ producto : "clasifica"
+    pedido ||--|{ historial_estado_pedido : "registra"
 
     persona {
         integer id_persona PK
@@ -37,7 +40,8 @@ erDiagram
         varchar direccion_texto "200, no nulo"
         varchar ciudad "60, no nulo"
         varchar referencia "150, nulo"
-        boolean es_principal "no nulo"
+        varchar barrio "100, nulo - 009"
+        boolean es_principal "true o nulo - una sola principal por cliente (010)"
     }
 
     restaurante {
@@ -69,6 +73,7 @@ erDiagram
         varchar descripcion "200, nulo"
         numeric precio "10-2, no nulo"
         boolean disponible "no nulo"
+        integer id_categoria FK "categoria.id_categoria - nulo - 008 - ON DELETE SET NULL: el producto sigue en el menu sin categoria"
     }
 
     domiciliario {
@@ -100,11 +105,44 @@ erDiagram
 
     calificacion {
         integer id_calificacion PK
-        integer id_pedido FK,UK "pedido.id_pedido - un pedido se califica una vez - ON DELETE CASCADE: entidad debil del pedido"
+        integer id_pedido FK "pedido.id_pedido - una calificacion al restaurante y una al domiciliario - ON DELETE CASCADE: entidad debil del pedido"
         integer id_cliente FK "cliente.id_cliente - ON DELETE RESTRICT: conserva historial de calificaciones"
         integer id_restaurante FK "restaurante.id_restaurante - ON DELETE RESTRICT: conserva historial de calificaciones"
         integer puntuacion "1 a 5"
         varchar comentario "200, nulo"
         date fecha "no nulo"
+        integer id_domiciliario FK "domiciliario.id_domiciliario - nulo si califica al restaurante - 007 - ON DELETE RESTRICT: conserva historial"
+    }
+
+    historial_estado_pedido {
+        integer id_pedido PK,FK "pedido.id_pedido - 011 - ON DELETE CASCADE: la bitacora no existe sin su pedido"
+        integer numero PK "orden del cambio dentro del pedido"
+        varchar estado_anterior "30, nulo en el registro inicial"
+        varchar estado_nuevo "30, no nulo"
+        timestamptz fecha "no nulo - momento del cambio"
     }
 ```
+
+## Nombres de las restricciones
+
+Todas las restricciones tienen nombre propio, así el mensaje del servidor dice qué regla se
+incumplió.
+
+| Tabla | Llave primaria | Llaves foráneas | unique y check |
+|---|---|---|---|
+| persona | `persona_pk` | | |
+| cliente | `cliente_pk` | `cliente_es_persona` | `correo_cliente_unico` |
+| domiciliario | `domiciliario_pk` | `domiciliario_es_persona` | `vehiculo_valido`, `estado_domiciliario_valido` |
+| direccion | `direccion_pk` | `direccion_de_un_cliente` | `direccion_con_su_cliente`, `direccion_principal_unica`, `principal_solo_verdadero` (010) |
+| restaurante | `restaurante_pk` | | `estado_restaurante_valido`, `promedio_en_escala` |
+| categoria | `categoria_pk` | | `nombre_categoria_unico` |
+| restaurante_categoria | `restaurante_categoria_pk` | `categoria_de_un_restaurante`, `restaurante_de_una_categoria` | |
+| producto | `producto_pk` | `producto_de_un_restaurante`, `producto_en_categoria` (008) | `precio_positivo` |
+| pedido | `pedido_pk` | `pedido_de_un_cliente`, `pedido_a_un_restaurante`, `pedido_con_un_domiciliario`, `pedido_direccion_del_cliente` (010, reemplaza a `pedido_con_direccion`) | `estado_pedido_valido`, `total_no_negativo` |
+| detalle_pedido | `detalle_pedido_pk` | `detalle_de_un_pedido`, `detalle_con_producto` | `cantidad_positiva`, `precio_unitario_positivo` |
+| calificacion | `calificacion_pk` | `calificacion_de_un_pedido`, `calificacion_de_un_cliente`, `calificacion_a_un_restaurante`, `calificacion_a_un_domiciliario` (007) | `puntuacion_en_escala`, `calificacion_domiciliario_unica` (007) |
+| historial_estado_pedido | `historial_estado_pedido_pk` | `historial_de_un_pedido` | |
+
+La única calificación al restaurante por pedido no se puede declarar con `unique`, porque en esas
+filas `id_domiciliario` es nulo y el `unique` no compara nulos. La revisa el disparador
+`calificacion_restaurante_unica` de 007.

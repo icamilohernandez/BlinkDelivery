@@ -6,24 +6,27 @@ Estos índices garantizan la unicidad de los datos y optimizan las búsquedas pr
 
 ## Índices automáticos en el esquema
 
-A continuación se enlistan los índices generados por el motor de base de datos a partir de las migraciones (001 a 006):
+A continuación se enlistan los índices generados por el motor de base de datos a partir de las migraciones (001 a 011). Cada uno lleva el nombre de su restricción:
 
 | Tabla | Índice | Columna | Tipo / Origen |
 | :--- | :--- | :--- | :--- |
-| persona | persona_pkey | id_persona | PRIMARY KEY |
-| cliente | cliente_pkey | id_cliente | PRIMARY KEY |
+| persona | persona_pk | id_persona | PRIMARY KEY |
+| cliente | cliente_pk | id_cliente | PRIMARY KEY |
 | cliente | correo_cliente_unico | correo | UNIQUE |
-| domiciliario | domiciliario_pkey | id_domiciliario | PRIMARY KEY |
-| direccion | direccion_pkey | id_direccion | PRIMARY KEY |
-| restaurante | restaurante_pkey | id_restaurante | PRIMARY KEY |
-| categoria | categoria_pkey | id_categoria | PRIMARY KEY |
+| domiciliario | domiciliario_pk | id_domiciliario | PRIMARY KEY |
+| direccion | direccion_pk | id_direccion | PRIMARY KEY |
+| direccion | direccion_con_su_cliente | id_direccion, id_cliente | UNIQUE (010) |
+| direccion | direccion_principal_unica | id_cliente, es_principal | UNIQUE (010) |
+| restaurante | restaurante_pk | id_restaurante | PRIMARY KEY |
+| categoria | categoria_pk | id_categoria | PRIMARY KEY |
 | categoria | nombre_categoria_unico | nombre | UNIQUE |
-| restaurante_categoria | restaurante_categoria_pkey | id_restaurante, id_categoria | PRIMARY KEY compuesta |
-| producto | producto_pkey | id_producto | PRIMARY KEY |
-| pedido | pedido_pkey | id_pedido | PRIMARY KEY |
-| detalle_pedido | detalle_pedido_pkey | id_detalle_pedido | PRIMARY KEY |
-| calificacion | calificacion_pkey | id_calificacion | PRIMARY KEY |
-| calificacion | calificacion_por_pedido_unica | id_pedido | UNIQUE |
+| restaurante_categoria | restaurante_categoria_pk | id_restaurante, id_categoria | PRIMARY KEY compuesta |
+| producto | producto_pk | id_producto | PRIMARY KEY |
+| pedido | pedido_pk | id_pedido | PRIMARY KEY |
+| detalle_pedido | detalle_pedido_pk | id_detalle_pedido | PRIMARY KEY |
+| calificacion | calificacion_pk | id_calificacion | PRIMARY KEY |
+| calificacion | calificacion_domiciliario_unica | id_pedido, id_domiciliario | UNIQUE (007) |
+| historial_estado_pedido | historial_estado_pedido_pk | id_pedido, numero | PRIMARY KEY compuesta (011) |
 
 ## Conclusión
 
