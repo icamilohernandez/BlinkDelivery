@@ -1,34 +1,20 @@
--- 007: un pedido admite una calificación a su restaurante (id_domiciliario en null) y otra al
--- domiciliario que lo entregó.
+-- 007: calificación por tipo. Un pedido admite una calificación a su restaurante y otra al
+-- domiciliario que lo entregó. El cliente, el restaurante y el domiciliario calificados son los
+-- del pedido, así que calificacion ya no los guarda: dependían de id_pedido y no de la clave, y
+-- la tabla no estaba en 3FN. Ver docs/AuditoriaNormalizacion.md.
 
 alter table calificacion
-    add column id_domiciliario integer
-    constraint calificacion_a_un_domiciliario
-    references domiciliario (id_domiciliario) on delete restrict;
+    add column tipo varchar(15) not null default 'restaurante'
+    constraint tipo_calificacion_valido check (tipo = 'restaurante' or tipo = 'domiciliario');
 
 alter table calificacion
     drop constraint calificacion_por_pedido_unica;
 
 alter table calificacion
-    add constraint calificacion_domiciliario_unica unique (id_pedido, id_domiciliario);
+    add constraint calificacion_por_tipo_unica unique (id_pedido, tipo);
 
--- El unique no compara los null, así que la única calificación al restaurante la revisa un
--- disparador.
-create function validar_calificacion_restaurante_unica() returns trigger as $$
-begin
-    if new.id_domiciliario is null and exists (
-        select 1 from calificacion
-         where id_pedido = new.id_pedido
-           and id_domiciliario is null
-           and id_calificacion <> new.id_calificacion
-    ) then
-        raise exception 'calificacion_restaurante_unica: el pedido % ya tiene calificación al restaurante',
-            new.id_pedido;
-    end if;
-    return new;
-end;
-$$ language plpgsql;
+alter table calificacion
+    drop column id_cliente;
 
-create trigger calificacion_restaurante_unica
-    before insert or update on calificacion
-    for each row execute function validar_calificacion_restaurante_unica();
+alter table calificacion
+    drop column id_restaurante;

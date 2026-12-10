@@ -112,17 +112,14 @@ end;
 $$ language plpgsql;
 
 
--- Registra la calificación del cliente al restaurante de un pedido entregado.
--- El cliente y el restaurante se toman del pedido; el promedio lo recalcula el disparador.
+-- Registra la calificación al restaurante de un pedido entregado. El cliente y el restaurante
+-- son los del pedido; el promedio lo recalcula el disparador.
 create procedure calificar_restaurante(p_id_calificacion integer, p_id_pedido integer,
                                        p_puntuacion integer, p_comentario varchar(200)) as $$
 declare
-    v_cliente integer;
-    v_restaurante integer;
     v_estado varchar(30);
 begin
-    select id_cliente, id_restaurante, estado into v_cliente, v_restaurante, v_estado
-      from pedido where id_pedido = p_id_pedido;
+    select estado into v_estado from pedido where id_pedido = p_id_pedido;
     if not found then
         raise exception 'No existe el pedido %', p_id_pedido;
     end if;
@@ -132,16 +129,15 @@ begin
             p_id_pedido, v_estado;
     end if;
     if exists (select 1 from calificacion
-                where id_pedido = p_id_pedido and id_domiciliario is null) then
+                where id_pedido = p_id_pedido and tipo = 'restaurante') then
         raise exception 'El restaurante del pedido % ya fue calificado', p_id_pedido;
     end if;
     if p_puntuacion < 1 or p_puntuacion > 5 then
         raise exception 'La puntuación % no está entre 1 y 5', p_puntuacion;
     end if;
 
-    insert into calificacion (id_calificacion, id_pedido, id_cliente, id_restaurante, puntuacion,
-                              comentario, fecha)
-    values (p_id_calificacion, p_id_pedido, v_cliente, v_restaurante, p_puntuacion, p_comentario,
+    insert into calificacion (id_calificacion, id_pedido, tipo, puntuacion, comentario, fecha)
+    values (p_id_calificacion, p_id_pedido, 'restaurante', p_puntuacion, p_comentario,
             current_date);
 end;
 $$ language plpgsql;

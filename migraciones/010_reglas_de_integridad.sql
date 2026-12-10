@@ -11,17 +11,63 @@
 
 begin;
 
--- RN27: la dirección de entrega es del mismo cliente del pedido.
+-- RN27 y 3FN: el cliente del pedido es el dueño de su dirección, así que pedido.id_cliente
+-- dependía de id_direccion y no de la clave. Primero se comprueba que todos los pedidos cumplan
+-- RN27 con una llave foránea compuesta; si alguno no cumple, la migración se detiene. Luego se
+-- quita la columna, y con ella esa llave: el cliente de un pedido se obtiene de su dirección.
 alter table direccion
     add constraint direccion_con_su_cliente unique (id_direccion, id_cliente);
-
-alter table pedido
-    drop constraint pedido_con_direccion;
 
 alter table pedido
     add constraint pedido_direccion_del_cliente
     foreign key (id_direccion, id_cliente)
     references direccion (id_direccion, id_cliente) on delete restrict;
+
+alter table pedido
+    drop column id_cliente;
+
+alter table direccion
+    drop constraint direccion_con_su_cliente;
+
+-- Una dirección con pedidos no cambia de dueño: sus pedidos pasarían a otro cliente.
+create function validar_dueno_de_direccion() returns trigger as $$
+begin
+    if new.id_cliente <> old.id_cliente
+       and exists (select 1 from pedido where id_direccion = old.id_direccion) then
+        raise exception 'RN27: la dirección % tiene pedidos del cliente % y no puede pasar a otro cliente',
+            old.id_direccion, old.id_cliente
+            using hint = 'Registre la dirección como una nueva del otro cliente.';
+    end if;
+    return new;
+end;
+$$ language plpgsql;
+
+create trigger direccion_conserva_su_cliente
+    before update on direccion
+    for each row execute function validar_dueno_de_direccion();
+
+-- Un pedido solo cambia a otra dirección del mismo cliente: si no, pasaría a otro cliente.
+create function validar_cliente_del_pedido() returns trigger as $$
+declare
+    v_cliente_anterior integer;
+    v_cliente_nuevo integer;
+begin
+    if new.id_direccion <> old.id_direccion then
+        select id_cliente into v_cliente_anterior from direccion where id_direccion = old.id_direccion;
+        select id_cliente into v_cliente_nuevo from direccion where id_direccion = new.id_direccion;
+        if v_cliente_nuevo <> v_cliente_anterior then
+            raise exception 'RN27: el pedido % es del cliente % y la dirección % es del cliente %',
+                new.id_pedido, v_cliente_anterior, new.id_direccion, v_cliente_nuevo
+                using hint = 'El pedido solo puede ir a una dirección de su mismo cliente.';
+        end if;
+    end if;
+    return new;
+end;
+$$ language plpgsql;
+
+create trigger pedido_conserva_su_cliente
+    before update on pedido
+    for each row execute function validar_cliente_del_pedido();
 
 
 -- Una sola dirección principal por cliente.
@@ -103,18 +149,14 @@ create trigger pedido_conserva_su_restaurante
     for each row execute function validar_restaurante_del_pedido();
 
 
--- RN12: solo se califica un pedido entregado, con su mismo cliente y restaurante; la
--- calificación del domiciliario es para el que entregó. Los duplicados por tipo los impiden
--- los índices únicos de 007.
+-- RN12: solo se califica un pedido entregado, y al domiciliario solo si el pedido lo tuvo.
+-- El cliente, el restaurante y el domiciliario calificados salen del pedido (007).
 create function validar_calificacion() returns trigger as $$
 declare
-    v_cliente integer;
-    v_restaurante integer;
     v_domiciliario integer;
     v_estado varchar(30);
 begin
-    select id_cliente, id_restaurante, id_domiciliario, estado
-      into v_cliente, v_restaurante, v_domiciliario, v_estado
+    select id_domiciliario, estado into v_domiciliario, v_estado
       from pedido where id_pedido = new.id_pedido;
 
     if not found then
@@ -124,19 +166,8 @@ begin
         raise exception 'RN12: el pedido % está en estado "%" y solo se califica un pedido entregado',
             new.id_pedido, v_estado;
     end if;
-    if new.id_cliente <> v_cliente then
-        raise exception 'RN12: el pedido % es del cliente % y no del cliente %',
-            new.id_pedido, v_cliente, new.id_cliente
-            using hint = 'Solo el cliente que hizo el pedido puede calificarlo.';
-    end if;
-    if new.id_restaurante <> v_restaurante then
-        raise exception 'RN12: el pedido % es del restaurante % y no del restaurante %',
-            new.id_pedido, v_restaurante, new.id_restaurante;
-    end if;
-    if new.id_domiciliario is not null and new.id_domiciliario is distinct from v_domiciliario then
-        raise exception 'RN12: el domiciliario % no entregó el pedido %',
-            new.id_domiciliario, new.id_pedido
-            using hint = 'La calificación del domiciliario es para el que entregó el pedido.';
+    if new.tipo = 'domiciliario' and v_domiciliario is null then
+        raise exception 'RN12: el pedido % no tuvo domiciliario que calificar', new.id_pedido;
     end if;
     return new;
 end;
@@ -146,14 +177,16 @@ create trigger calificacion_de_pedido_entregado
     before insert or update on calificacion
     for each row execute function validar_calificacion();
 
+-- Un pedido calificado no cambia lo que se calificó: su estado, su dirección (que dice quién es
+-- el cliente), su restaurante ni su domiciliario.
 create function validar_pedido_calificado() returns trigger as $$
 begin
     if exists (select 1 from calificacion where id_pedido = old.id_pedido)
        and (new.estado <> old.estado
-            or new.id_cliente <> old.id_cliente
+            or new.id_direccion <> old.id_direccion
             or new.id_restaurante <> old.id_restaurante
             or new.id_domiciliario is distinct from old.id_domiciliario) then
-        raise exception 'RN12: el pedido % ya fue calificado; no cambian su estado, cliente, restaurante ni domiciliario',
+        raise exception 'RN12: el pedido % ya fue calificado; no cambian su estado, dirección, restaurante ni domiciliario',
             old.id_pedido;
     end if;
     return new;
@@ -311,16 +344,17 @@ create constraint trigger detalle_cuadra_total
     for each row execute function revisar_total_por_detalle();
 
 
--- El promedio del restaurante se recalcula con cada calificación al restaurante
--- (las del domiciliario tienen id_domiciliario). Sin calificaciones queda en null.
+-- El promedio del restaurante se recalcula con cada calificación al restaurante de sus pedidos.
+-- Sin calificaciones queda en null.
 create function recalcular_promedio(p_id_restaurante integer) returns void as $$
 declare
     v_cantidad integer;
     v_suma integer;
 begin
-    select count(puntuacion), sum(puntuacion) into v_cantidad, v_suma
-      from calificacion
-     where id_restaurante = p_id_restaurante and id_domiciliario is null;
+    select count(c.puntuacion), sum(c.puntuacion) into v_cantidad, v_suma
+      from calificacion c
+      join pedido pe on pe.id_pedido = c.id_pedido
+     where pe.id_restaurante = p_id_restaurante and c.tipo = 'restaurante';
 
     if v_cantidad = 0 then
         update restaurante set calificacion_promedio = null
@@ -333,14 +367,18 @@ end;
 $$ language plpgsql;
 
 create function actualizar_promedio() returns trigger as $$
+declare
+    v_restaurante integer;
 begin
-    if tg_op = 'DELETE' then
-        perform recalcular_promedio(old.id_restaurante);
-    else
-        perform recalcular_promedio(new.id_restaurante);
-        if tg_op = 'UPDATE' and new.id_restaurante <> old.id_restaurante then
-            perform recalcular_promedio(old.id_restaurante);
+    if tg_op = 'DELETE' or tg_op = 'UPDATE' then
+        select id_restaurante into v_restaurante from pedido where id_pedido = old.id_pedido;
+        if found then
+            perform recalcular_promedio(v_restaurante);
         end if;
+    end if;
+    if tg_op = 'INSERT' or tg_op = 'UPDATE' then
+        select id_restaurante into v_restaurante from pedido where id_pedido = new.id_pedido;
+        perform recalcular_promedio(v_restaurante);
     end if;
     return null;
 end;
@@ -349,5 +387,18 @@ $$ language plpgsql;
 create trigger calificacion_actualiza_promedio
     after insert or update or delete on calificacion
     for each row execute function actualizar_promedio();
+
+-- Al borrar un pedido se borran en cascada sus calificaciones; el promedio de su restaurante se
+-- recalcula aquí, porque el disparador de calificacion ya no encuentra el pedido.
+create function actualizar_promedio_sin_pedido() returns trigger as $$
+begin
+    perform recalcular_promedio(old.id_restaurante);
+    return null;
+end;
+$$ language plpgsql;
+
+create trigger pedido_borrado_actualiza_promedio
+    after delete on pedido
+    for each row execute function actualizar_promedio_sin_pedido();
 
 commit;
