@@ -2,7 +2,7 @@
 # Reconstruye una base local desde cero y ejecuta todas las pruebas de las migraciones 010 y 011.
 # Uso (desde la raíz del repositorio):
 #   PGHOST=localhost PGPORT=5432 PGUSER=postgres bash pruebas/ejecutar_pruebas.sh
-# Borra y crea las bases blink_pruebas y blink_incoherente: no lo apunte a Supabase.
+# Borra y crea las bases blink_pruebas y blink_incoherente: no lo apunte a una base en uso.
 
 set -u
 cd "$(dirname "$0")/.."

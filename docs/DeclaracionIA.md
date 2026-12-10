@@ -64,7 +64,8 @@ esperadas que anota cada consulta.
 
 Lo que no se verificó:
 
-- No se aplicaron las migraciones en Supabase.
+- No se abrió pgAdmin: su forma de ejecutar se reprodujo enviando cada archivo completo como una
+  sola consulta a PostgreSQL 18.
 
 ## Revisión
 

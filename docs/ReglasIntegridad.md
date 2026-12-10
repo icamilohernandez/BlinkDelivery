@@ -109,15 +109,6 @@ Los seeds van antes de 010 porque no cumplen lo que exige 010. `Datos_direccione
 en `es_principal`. `Datos_pedidos.sql` inserta todos los pedidos en una sentencia y el detalle en
 otra, así que el disparador aplazado encontraría pedidos sin productos.
 
-En Supabase (PostgreSQL 17) no hubo acceso al esquema desplegado. Antes de aplicar hay que comprobar:
-
-1. Que 007, 008 y 009 estén aplicadas.
-2. Que la llave de pedido a dirección se llame `pedido_con_direccion` (en una base creada con las
-   versiones anteriores de 005 se llama `pedido_id_direccion_fkey`); si no, ajustar el
-   `drop constraint` de 010.
-3. Que ninguna dirección tenga `false` en `es_principal`, porque 010 lo rechaza: pasarlo a `null`.
-4. Correr el diagnóstico y corregir lo que devuelva.
-
 ## Pruebas
 
 Ejecutadas en PostgreSQL 18 local con `bash pruebas/ejecutar_pruebas.sh`, que reconstruye la base desde
@@ -141,7 +132,3 @@ Las pruebas de dos sesiones usan `pg_sleep`. En pgAdmin se corre el archivo `_a`
 antes de que termine (espera 10 segundos), el `_b` en otra; luego el `_despues`. Cada prueba se
 marca con un comentario `-- Tnn acepta|rechaza ...`, sin comandos de psql, así todo corre en
 pgAdmin.
-
-## Pendientes
-
-- Aplicar en Supabase después de las comprobaciones de arriba.
